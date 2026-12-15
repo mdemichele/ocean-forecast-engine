@@ -1,0 +1,80 @@
+"""FastAPI app: JSON API + static web front end."""
+from __future__ import annotations
+
+import json
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from .engine import forecast
+from .sources import http
+
+ROOT = Path(__file__).resolve().parent.parent
+SPOTS = json.loads((Path(__file__).parent / "spots.json").read_text())["spots"]
+SPOT_INDEX = {s["id"]: s for s in SPOTS}
+
+logging.basicConfig(level=logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await http.close()
+
+
+app = FastAPI(title="Ocean Forecast Engine", version="0.1.0", lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+
+@app.get("/api/spots")
+async def spots():
+    return SPOTS
+
+
+@app.get("/api/forecast/{spot_id}")
+async def spot_forecast(spot_id: str):
+    spot = SPOT_INDEX.get(spot_id)
+    if not spot:
+        raise HTTPException(404, f"unknown spot '{spot_id}'")
+    try:
+        return await forecast.spot_forecast(spot)
+    except Exception as exc:
+        logging.exception("forecast failed for %s", spot_id)
+        raise HTTPException(502, f"upstream data unavailable: {exc}") from exc
+
+
+@app.get("/api/buoy/{buoy_id}")
+async def buoy(buoy_id: str):
+    if not buoy_id.isalnum() or len(buoy_id) > 8:
+        raise HTTPException(400, "invalid buoy id")
+    rep = await forecast.buoy_report(buoy_id)
+    if not rep:
+        raise HTTPException(404, "no recent data for this buoy")
+    payload = forecast._buoy_payload(rep)
+    payload["history"] = [
+        {"time": forecast._iso(o["time"]), "hs_m": o["hs"], "tp_s": o["tp"], "dir": o["dir"]} for o in rep["history"]
+    ]
+    return payload
+
+
+@app.get("/api/health")
+async def health():
+    return {"ok": True}
+
+
+app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+
+@app.get("/")
+async def index():
+    return FileResponse(ROOT / "static" / "index.html")
+
+
+@app.get("/spot/{spot_id}")
+async def spot_page(spot_id: str):
+    return FileResponse(ROOT / "static" / "index.html")
