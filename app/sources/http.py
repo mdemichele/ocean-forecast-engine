@@ -47,11 +47,29 @@ async def fetch(url: str, params: dict | None = None, *, ttl: float, as_json: bo
         hit = _cache.get(key)
         if hit and hit[0] > time.time():
             return hit[1]
-        resp = await client().get(url, params=params)
-        resp.raise_for_status()
-        data = resp.json() if as_json else resp.text
+        data = await _get_with_retry(url, params, as_json)
         _cache[key] = (time.time() + ttl, data)
         return data
+
+
+RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
+async def _get_with_retry(url: str, params: dict | None, as_json: bool, attempts: int = 3) -> Any:
+    """GET with exponential backoff on timeouts, connection errors, 429 and 5xx."""
+    for i in range(attempts):
+        try:
+            resp = await client().get(url, params=params)
+            if resp.status_code in RETRY_STATUS and i < attempts - 1:
+                await asyncio.sleep(float(resp.headers.get("Retry-After", 1.5 * 2 ** i)))
+                continue
+            resp.raise_for_status()
+            return resp.json() if as_json else resp.text
+        except (httpx.TimeoutException, httpx.TransportError):
+            if i == attempts - 1:
+                raise
+            await asyncio.sleep(1.5 * 2 ** i)
+    raise RuntimeError("unreachable")
 
 
 def clear_cache() -> None:

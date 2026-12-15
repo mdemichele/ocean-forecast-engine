@@ -37,7 +37,7 @@ async def _safe(coro, what: str):
     try:
         return await coro
     except Exception as exc:  # upstreams fail independently; degrade gracefully
-        log.warning("%s unavailable: %s", what, exc)
+        log.warning("%s unavailable: %r", what, exc)
         return None
 
 
