@@ -1,1 +1,30 @@
-<!doctype html><title>x</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ocean Forecast Engine</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" data-link>
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M2 20c4 0 4-4 8-4s4 4 8 4 4-4 8-4 4 4 4 4v6H2z" fill="currentColor" opacity=".35"/><path d="M2 15c4 0 4-5 8-5s4 5 8 5 4-5 8-5 4 5 4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span>Ocean Forecast Engine</span>
+    </a>
+    <div class="controls">
+      <div class="seg" role="radiogroup" aria-label="Height scale">
+        <button data-scale="face" role="radio">Face</button>
+        <button data-scale="hawaiian" role="radio">Hawaiian</button>
+      </div>
+      <button id="theme" class="ghost" aria-label="Toggle dark mode">◐</button>
+    </div>
+  </header>
+  <main id="app"><p class="muted pad">Loading…</p></main>
+  <footer class="foot">
+    Data: ECMWF WAM, NOAA WAVEWATCH III, Météo-France MFWAM, and 8 global NWP models (incl. ECMWF AIFS) via
+    Open-Meteo · NOAA NDBC buoys · NOAA CO-OPS tides. Forecasts are model guidance. Always check conditions in person.
+  </footer>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

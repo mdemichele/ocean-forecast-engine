@@ -1,10 +1,14 @@
 # Ocean Forecast Engine
 
 A surf and ocean-conditions forecasting engine with a simple web front end. It is built for
-Hawaiian breaks, but the spot catalog can point anywhere. It uses public data only and
+Hawaiian breaks, but the spot catalog can point anywhere. It uses **public data only** and
 needs no API keys.
 
-> Status: early prototype, work in progress.
+It blends several operational spectral wave models, corrects them against live buoy
+observations, reconstructs and partitions the buoy's directional spectrum, and transforms
+each swell train into breaking surf at a specific break. It then rates conditions using a
+multi-model wind ensemble (including ECMWF's machine-learning AIFS) and NOAA tide
+predictions.
 
 ## Quick start
 
@@ -14,3 +18,120 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 # open http://localhost:8000
 ```
+
+Run the tests:
+
+```bash
+pytest -q
+```
+
+## Data sources (all free, keyless)
+
+| What | Source | Notes |
+|---|---|---|
+| Wave models | [Open-Meteo Marine API](https://open-meteo.com/en/docs/marine-weather-api) | ECMWF WAM (0.25° + native), NOAA WAVEWATCH III / GFS-Wave (0.16° + 0.25°), Météo-France MFWAM, DWD EWAM (Europe only). Wind sea + up to 3 swell partitions, 3-day hindcast + 16-day forecast |
+| Wind | [Open-Meteo Forecast API](https://open-meteo.com/en/docs) | ECMWF IFS, **ECMWF AIFS (ML)**, NOAA GFS, DWD ICON, UK Met Office, Météo-France, JMA, CMC GEM |
+| Buoys | [NOAA NDBC realtime2](https://www.ndbc.noaa.gov/) | Bulk obs (`.txt`) + directional spectra (`.data_spec`, `.swdir`, `.swdir2`, `.swr1`, `.swr2`) |
+| Tides | [NOAA CO-OPS](https://api.tidesandcurrents.noaa.gov/api/prod/) | Harmonic high/low predictions, MLLW |
+| SST / currents | Open-Meteo Marine (best-match ocean model) | |
+
+## How the engine works
+
+```
+                ┌──────────── Open-Meteo: 5 wave models (hindcast + forecast) ───────────┐
+NDBC buoy obs ──┤ 1. verify each model vs buoy → multiplicative bias, RMSE                │
+                │ 2. QC: drop members that fail verification                             │
+                │ 3. inverse-MSE weighted ensemble + uncertainty band                    │
+                │ 4. nowcast: nudge toward latest buoy obs (12 h e-folding)              │
+                └─────────────────────────────┬───────────────────────────────────────────┘
+                                              ▼
+            swell partitions (wind sea + 3 swells), rescaled to ensemble energy
+                                              ▼
+  per break: swell window × refraction/obliquity (integrated over directional spread)
+             → Komar–Gaudiano breaking height → combine in energy → face / Hawaiian ft
+                                              ▼
+       wind ensemble (8 models) + NOAA tide curve  →  0–10 rating per hour & per day
+
+NDBC directional spectra → Maximum Entropy Method E(f,θ) → watershed partitioning
+                         → observed swell trains (height, period, direction, spread)
+```
+
+### 1. Buoy spectral analysis (`app/engine/spectral.py`)
+* **Maximum Entropy Method** (Lygre & Krogstad, 1986) reconstructs the full directional
+  spectrum E(f, θ) from the first four Fourier coefficients a heave-pitch-roll buoy
+  reports. MEM resolves bimodal seas (for example a NW groundswell plus NE trade swell)
+  far better than truncated-Fourier or cos-2s estimators. This is covered by a unit test.
+* **Watershed partitioning** (Gerling 1992; Hanson & Phillips 2001) links every spectral
+  bin to its steepest-ascent neighbour, then merges poorly separated peaks. The result
+  is the individual wave trains the buoy actually sees.
+
+### 2. Multi-model ensemble (`app/engine/ensemble.py`)
+* Each model's 3-day hindcast is verified against the buoy, hour by hour.
+* **Multiplicative bias**: a least-squares ratio through the origin, shrunk toward 1
+  with a 12-hour prior. It relaxes back to 1 with lead time (120-hour e-folding).
+* **Quality control** rejects members whose bias is pinned at the clip limit with little
+  or no correlation. Exact-zero Hs (missing data) is masked.
+* **Skill weighting**: inverse corrected mean-square error, the optimal linear blend
+  for independent, unbiased errors.
+* **Nowcast blending**: the obs/ensemble ratio at the latest buoy report is applied
+  with 12-hour exponential decay.
+* **Uncertainty**: the weighted member spread is combined with the verified RMSE, and
+  the band grows with lead time.
+
+### 3. Nearshore transform (`app/engine/surf.py`)
+For each partition: Gaussian directional spread (15° for swell, 30° for wind sea) is
+integrated against the break's swell window (soft 12° edges approximate island
+shadowing) and a cos(θ − facing) refraction/obliquity term. The result is scaled by the
+spot `gain`, then broken with **Komar & Gaudiano (1979)**:
+`H_b = 0.39 g^(1/5) (T H0²)^(2/5)`, which captures why long-period swell breaks bigger.
+Partitions combine in energy. The face range runs from H_s to H_1/10 (×1.27, Rayleigh).
+The Hawaiian scale is taken as half the face height.
+
+### 4. Wind, tide, rating
+* Wind: scalar-mean speed, vector-mean direction, model spread. Classified as glassy,
+  offshore, cross-offshore, cross-shore, cross-onshore or onshore against each break's
+  offshore direction.
+* Tide: half-cosine interpolation between NOAA high/low predictions. This works at
+  subordinate stations, which don't publish hourly predictions.
+* Rating: `10 · size^0.6 · wind^0.5 · period^0.35 · tide^0.1`. Size is judged against
+  each break's ideal range.
+
+## API
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/spots` | Spot catalog |
+| `GET /api/forecast/{spot_id}` | Hourly forecast (surf, swells, wind, tide, rating, power, SST), daily summary, tides, sun, buoy analysis, ensemble skill and verification |
+| `GET /api/buoy/{id}` | Latest buoy obs, MEM spectrum, partitions, 3-day history |
+| `GET /api/health` | Liveness |
+
+Responses are cached in memory: models for 30 minutes, buoys for 10 minutes, tides for 6 hours.
+
+## Adding or tuning a spot
+
+Edit `app/spots.json`. Key fields:
+
+* `model_lat/model_lon`: a deep-water point offshore of the break
+* `window`: `[from, to]` swell directions (clockwise) the break is open to
+* `facing`: the direction the break faces
+* `offshore_wind`: the wind-from direction that blows straight offshore
+* `ideal_face_ft`: the size range the break handles well
+* `gain`: calibration multiplier. Tune it by comparing forecasts with observed surf
+* `buoy`: NDBC station for bias correction (or `null`)
+* `tide_station`: NOAA CO-OPS station id
+
+## Roadmap ideas
+
+* Persist forecasts and verify against buoys over months. Learn per-spot `gain` and
+  per-model biases by season and direction (a true MOS).
+* Per-partition bias correction (match model swells to observed buoy partitions).
+* Spectral refraction with real bathymetry (SWAN or a ray-tracing transfer function per
+  break), or PacIOOS SWAN/WW3 Hawaii regional output via ERDDAP.
+* CDIP buoys and nearshore wave predictions (MOP) for more stations.
+* Swell-arrival tracking: back-propagate observed partitions with deep-water group speed
+  to identify storm sources.
+
+## Disclaimer
+
+This is model guidance, not a safety product. Ocean conditions can change rapidly, so
+always check conditions in person and heed lifeguards and NWS warnings.
