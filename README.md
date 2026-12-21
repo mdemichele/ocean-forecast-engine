@@ -120,10 +120,24 @@ Edit `app/spots.json`. Key fields:
 * `buoy`: NDBC station for bias correction (or `null`)
 * `tide_station`: NOAA CO-OPS station id
 
+## Forecast archive and verification
+
+Commercial forecasters (Surfline's LOTUS included) get most of their edge from years of
+forecasts paired with what actually happened, which they use to calibrate each spot. This
+starts that record.
+
+* `python -m app.archive` snapshots every spot (hourly forecast, each wave model's raw Hs,
+  buoy history and partitions) to `data/archive/YYYY/MM/DD/HHZ/<spot>.json.gz`.
+* `.github/workflows/archive.yml` runs it four times a day and commits to the
+  `forecast-archive` branch, keeping `main` code-only. Cron only runs once this is on
+  the default branch.
+* `python -m app.verify --archive <dir>` scores the ensemble and every raw model against
+  the buoys by lead time (bias, MAE, RMSE, forecast/observed ratio).
+
 ## Roadmap ideas
 
-* Persist forecasts and verify against buoys over months. Learn per-spot `gain` and
-  per-model biases by season and direction (a true MOS).
+* Learn per-spot `gain` and per-model biases by season and direction from the archive
+  (a true MOS), then a small learned surf-height model trained on logged sessions.
 * Per-partition bias correction (match model swells to observed buoy partitions).
 * Spectral refraction with real bathymetry (SWAN or a ray-tracing transfer function per
   break), or PacIOOS SWAN/WW3 Hawaii regional output via ERDDAP.

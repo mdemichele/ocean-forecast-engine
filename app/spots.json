@@ -44,7 +44,7 @@
     {"id": "hookipa", "name": "Ho'okipa", "island": "Maui", "region": "North Shore",
      "lat": 20.935, "lon": -156.357, "model_lat": 20.98, "model_lon": -156.36,
      "facing": 10, "window": [300, 80], "offshore_wind": 190, "ideal_face_ft": [3, 12],
-     "tide_pref": "any", "gain": 1.0, "break_type": "reef", "buoy": "51201", "tide_station": "1615680", "tz": "Pacific/Honolulu"},
+     "tide_pref": "any", "gain": 1.0, "break_type": "reef", "buoy": "51205", "tide_station": "1615680", "tz": "Pacific/Honolulu"},
     {"id": "hanalei", "name": "Hanalei Bay", "island": "Kauai", "region": "North Shore",
      "lat": 22.215, "lon": -159.505, "model_lat": 22.27, "model_lon": -159.52,
      "facing": 345, "window": [280, 40], "offshore_wind": 180, "ideal_face_ft": [6, 20],
