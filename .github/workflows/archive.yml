@@ -1,11 +1,11 @@
 name: archive forecasts
-# Snapshot every spot's forecast and buoy obs four times a day (after each model cycle
-# lands on Open-Meteo) and commit them to the `forecast-archive` branch, so main stays
+# Snapshot every spot's forecast and buoy obs once a day (11:40 UTC, 1:40 am
+# in Hawaii) and commit them to the `forecast-archive` branch, so main stays
 # code-only. Verify with: git fetch origin forecast-archive && git worktree add ../arc
 # forecast-archive && python -m app.verify --archive ../arc/data/archive
 on:
   schedule:
-    - cron: "40 5,11,17,23 * * *"
+    - cron: "40 11 * * *"
   workflow_dispatch:
 
 permissions:

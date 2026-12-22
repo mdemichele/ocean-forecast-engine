@@ -143,7 +143,7 @@ starts that record.
 
 * `python -m app.archive` snapshots every spot (hourly forecast, each wave model's raw Hs,
   buoy history and partitions) to `data/archive/YYYY/MM/DD/HHZ/<spot>.json.gz`.
-* `.github/workflows/archive.yml` runs it four times a day and commits to the
+* `.github/workflows/archive.yml` runs it once a day (11:40 UTC, 1:40 am in Hawaii) and commits to the
   `forecast-archive` branch, keeping `main` code-only. Cron only runs once this is on
   the default branch.
 * `python -m app.verify --archive <dir>` scores the ensemble and every raw model against
