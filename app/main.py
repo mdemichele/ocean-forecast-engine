@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import forecast
+from .engine import forecast, swellmap
 from .sources import http
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -48,6 +48,15 @@ async def spot_forecast(spot_id: str):
         raise HTTPException(502, f"upstream data unavailable: {exc}") from exc
 
 
+@app.get("/api/swell-map")
+async def swell_map():
+    try:
+        return await swellmap.maui()
+    except Exception as exc:
+        logging.exception("swell map failed")
+        raise HTTPException(502, f"upstream data unavailable: {exc}") from exc
+
+
 @app.get("/api/buoy/{buoy_id}")
 async def buoy(buoy_id: str):
     if not buoy_id.isalnum() or len(buoy_id) > 8:
@@ -71,6 +80,7 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
 @app.get("/")
+@app.get("/spots")
 async def index():
     return FileResponse(ROOT / "static" / "index.html")
 

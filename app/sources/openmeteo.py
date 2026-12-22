@@ -51,6 +51,9 @@ WIND_VARS = ["wind_speed_10m", "wind_direction_10m", "wind_gusts_10m"]
 
 MODEL_TTL = 30 * 60
 
+# The map needs wind sea + 3 swell partitions, which only NOAA's model provides.
+MAP_MODEL = "ncep_gfswave016"
+
 
 def parse_times(times: list[str]) -> list[datetime]:
     return [datetime.fromisoformat(t).replace(tzinfo=timezone.utc) for t in times]
@@ -91,6 +94,21 @@ async def marine_ensemble(lat: float, lon: float, past_days: int = 3, forecast_d
         "times": parse_times(hourly["time"]),
         "models": split_models(hourly, WAVE_MODELS, WAVE_VARS),
     }
+
+
+async def marine_points(points: list[tuple[float, float]], forecast_days: int) -> list[dict]:
+    """One wave model at many points in a single request (columns have no model suffix)."""
+    params = {
+        "latitude": ",".join(str(lat) for lat, _ in points),
+        "longitude": ",".join(str(lon) for _, lon in points),
+        "hourly": ",".join(v for v in WAVE_VARS if not v.startswith("wave_")),
+        "models": MAP_MODEL,
+        "forecast_days": forecast_days,
+        "timezone": "GMT",
+        "cell_selection": "sea",
+    }
+    data = await fetch(MARINE_URL, params, ttl=MODEL_TTL, as_json=True)
+    return data if isinstance(data, list) else [data]
 
 
 async def marine_extras(lat: float, lon: float, forecast_days: int = 16) -> dict:

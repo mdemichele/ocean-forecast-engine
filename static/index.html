@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ocean Forecast Engine</title>
+  <link rel="stylesheet" href="/static/vendor/ol.css">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -12,8 +13,12 @@
       <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M2 20c4 0 4-4 8-4s4 4 8 4 4-4 8-4 4 4 4 4v6H2z" fill="currentColor" opacity=".35"/><path d="M2 15c4 0 4-5 8-5s4 5 8 5 4-5 8-5 4 5 4 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       <span>Ocean Forecast Engine</span>
     </a>
+    <nav class="nav" aria-label="Pages">
+      <a href="/" data-link data-nav="map">Maui map</a>
+      <a href="/spots" data-link data-nav="spots">All spots</a>
+    </nav>
     <div class="controls">
-      <div class="seg" role="radiogroup" aria-label="Height scale">
+      <div class="seg" id="scale-seg" role="radiogroup" aria-label="Height scale">
         <button data-scale="face" role="radio">Face</button>
         <button data-scale="hawaiian" role="radio">Hawaiian</button>
       </div>
