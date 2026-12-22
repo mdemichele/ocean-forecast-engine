@@ -79,7 +79,9 @@ def _weighted_period(times, models, weights) -> np.ndarray:
         return np.where(den > 0, num / den, np.nan)
 
 
-async def spot_forecast(spot: dict) -> dict:
+async def spot_forecast(spot: dict, include_raw: bool = False) -> dict:
+    """Assemble a spot forecast. ``include_raw`` adds each wave model's uncorrected Hs,
+    which the archive keeps so model bias can be learned later."""
     now = datetime.now(timezone.utc)
     now_h = now.replace(minute=0, second=0, microsecond=0)
 
@@ -148,7 +150,7 @@ async def spot_forecast(spot: dict) -> dict:
 
     tz = ZoneInfo(spot.get("tz", "UTC"))
     end = times[-1] if times else now
-    return {
+    out = {
         "spot": spot,
         "generated_at": _iso(now),
         "model_grid": marine["grid"],
@@ -170,6 +172,12 @@ async def spot_forecast(spot: dict) -> dict:
             },
         },
     }
+    if include_raw:
+        out["raw_models"] = {
+            m: [_r(x) for x in cols["wave_height"]]
+            for m, cols in marine["models"].items() if "wave_height" in cols
+        }
+    return out
 
 
 def _buoy_payload(buoy: dict | None) -> dict | None:

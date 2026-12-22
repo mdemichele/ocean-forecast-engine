@@ -1,0 +1,46 @@
+name: archive forecasts
+# Snapshot every spot's forecast and buoy obs four times a day (after each model cycle
+# lands on Open-Meteo) and commit them to the `forecast-archive` branch, so main stays
+# code-only. Verify with: git fetch origin forecast-archive && git worktree add ../arc
+# forecast-archive && python -m app.verify --archive ../arc/data/archive
+on:
+  schedule:
+    - cron: "40 5,11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forecast-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m app.archive --out "$RUNNER_TEMP/new"
+      - name: Commit to forecast-archive branch
+        run: |
+          git config user.name "forecast-archive-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin forecast-archive >/dev/null; then
+            git fetch --depth 1 origin forecast-archive
+            git worktree add arc FETCH_HEAD
+            git -C arc checkout -B forecast-archive
+          else
+            git worktree add --orphan -b forecast-archive arc
+          fi
+          mkdir -p arc/data/archive
+          cp -r "$RUNNER_TEMP/new/." arc/data/archive/
+          cd arc
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "archive $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git push origin forecast-archive && break; sleep $((i*10)); done
