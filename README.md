@@ -19,11 +19,13 @@ uvicorn app.main:app --reload
 # open http://localhost:8000
 ```
 
-Run the tests:
+Run every check (tests plus front-end syntax, no network needed):
 
 ```bash
-pytest -q
+scripts/check.sh
 ```
+
+Working on this with a coding agent? `CLAUDE.md` has the project's rules and layout.
 
 ## Maui swell map
 
