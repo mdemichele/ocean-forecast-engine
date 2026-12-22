@@ -1,4 +1,5 @@
 import { timeChart, el, arrow, arrowHTML, polarSpectrum, niceMax, resetCharts, hideTooltip } from "./charts.js";
+import { renderSwellMap, disposeSwellMap } from "./map.js";
 
 const app = document.getElementById("app");
 const state = {
@@ -81,8 +82,17 @@ async function spots() {
 function route() {
   hideTooltip();
   resetCharts();
+  disposeSwellMap();
   const m = location.pathname.match(/^\/spot\/([\w-]+)/);
-  if (m) renderSpot(m[1]); else renderHome();
+  const onMap = location.pathname === "/";
+  // Map heights are open-ocean, so the face/Hawaiian switch does not apply there.
+  document.getElementById("scale-seg").hidden = onMap;
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    if (a.dataset.nav === (onMap ? "map" : "spots")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (m) renderSpot(m[1]);
+  else if (onMap) renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt, openSpot: (id) => { history.pushState({}, "", `/spot/${id}`); route(); window.scrollTo(0, 0); } });
+  else renderHome();
 }
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-link]");
@@ -106,9 +116,10 @@ window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer
 
 // ---------- home ----------
 async function renderHome() {
-  document.title = "Ocean Forecast Engine";
+  document.title = "All spots · Ocean Forecast Engine";
   let list;
   try { list = await spots(); } catch (e) { app.innerHTML = `<p class="error pad">Could not load spots: ${e.message}</p>`; return; }
+  if (location.pathname !== "/spots") return;
   const islands = [...new Set(list.map((s) => s.island))];
   app.innerHTML = islands.map((isl) => `
     <section class="island">
@@ -159,7 +170,8 @@ function fillCard(spot, f) {
 async function renderSpot(id) {
   app.innerHTML = `<p class="muted pad">Running ensemble forecast…</p>`;
   let f;
-  try { f = await forecast(id); } catch (e) { app.innerHTML = `<p class="error pad">Forecast unavailable: ${e.message}</p>`; return; }
+  try { f = await forecast(id); } catch (e) { if (location.pathname !== `/spot/${id}`) return; app.innerHTML = `<p class="error pad">Forecast unavailable: ${e.message}</p>`; return; }
+  if (location.pathname !== `/spot/${id}`) return;
   const s = f.spot, tz = s.tz;
   document.title = `${s.name} · Ocean Forecast Engine`;
   const hours = f.hours;
@@ -176,7 +188,7 @@ async function renderSpot(id) {
   app.innerHTML = `
     <div class="spot-head">
       <div>
-        <div class="crumbs"><a href="/" data-link>All spots</a> · ${s.island} · ${s.region}</div>
+        <div class="crumbs"><a href="/spots" data-link>All spots</a> · ${s.island} · ${s.region}</div>
         <h1>${s.name}</h1>
       </div>
       <div class="muted" style="font-size:12px">Updated ${tzFmt(tz, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(f.generated_at))} · faces ${s.facing}° · ${s.break_type}</div>

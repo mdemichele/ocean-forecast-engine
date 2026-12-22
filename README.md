@@ -25,6 +25,20 @@ Run the tests:
 pytest -q
 ```
 
+## Maui swell map
+
+The home page (`/`) is a map of Maui showing the direction each swell comes from. The spot
+list is at `/spots`.
+
+* Large arrows are the wave trains in the water, up to four at once. Small arrows show the
+  same trains at open-water model points, so island shadowing is visible. Color is period.
+* Step through 8 days with the slider, or click a swell in the list to follow only that one.
+* Heights are raw open-ocean values from NOAA GFS-Wave 0.16° (`app/engine/swellmap.py`), not
+  the buoy-corrected ensemble or breaking surf used on the spot pages.
+* No paid services, keys or map tiles. [OpenLayers](https://openlayers.org) (BSD-2) is bundled in
+  `static/vendor/` (rebuild steps in `ol-entry.js`), and the coastline is a simplified
+  [GSHHG](https://www.soest.hawaii.edu/pwessel/gshhg/) (LGPL) extract in `static/geo/`.
+
 ## Data sources (all free, keyless)
 
 | What | Source | Notes |
@@ -102,6 +116,7 @@ The Hawaiian scale is taken as half the face height.
 |---|---|
 | `GET /api/spots` | Spot catalog |
 | `GET /api/forecast/{spot_id}` | Hourly forecast (surf, swells, wind, tide, rating, power, SST), daily summary, tides, sun, buoy analysis, ensemble skill and verification |
+| `GET /api/swell-map` | 3-hourly swell trains and per-point arrows around Maui |
 | `GET /api/buoy/{id}` | Latest buoy obs, MEM spectrum, partitions, 3-day history |
 | `GET /api/health` | Liveness |
 
