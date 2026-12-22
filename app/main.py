@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .engine import forecast, swellmap
 from .sources import http
+from . import widget
 
 ROOT = Path(__file__).resolve().parent.parent
 SPOTS = json.loads((Path(__file__).parent / "spots.json").read_text())["spots"]
@@ -74,6 +75,11 @@ async def buoy(buoy_id: str):
 @app.get("/api/health")
 async def health():
     return {"ok": True}
+
+
+@app.get("/api/widget/{spot_id}")
+async def widget_feed(spot_id: str):
+    return widget.feed(await spot_forecast(spot_id))
 
 
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")

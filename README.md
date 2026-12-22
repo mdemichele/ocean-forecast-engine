@@ -149,6 +149,26 @@ starts that record.
 * `python -m app.verify --archive <dir>` scores the ensemble and every raw model against
   the buoys by lead time (bias, MAE, RMSE, forecast/observed ratio).
 
+## Phone widget feed
+
+`app/widget.py` trims a spot's forecast to a few kilobytes: 48 hours, 7 days, coming tides.
+
+* From the app: `GET /api/widget/{spot_id}`
+* As a file: `python -m app.widget hookipa --out /tmp/feed`
+
+A phone widget can only read a public address without a login, so
+`.github/workflows/widget-feed.yml` can publish the files to a separate public repo every
+3 hours. It does nothing until you set it up:
+
+1. Create a public repo with a README (for example `surf-feed`). It holds only the feed.
+2. Make a key pair (`ssh-keygen -t ed25519 -f feed_key -N ""`). Add `feed_key.pub` to that repo
+   under Settings > Deploy keys, with write access.
+3. In this repo, under Settings > Secrets and variables > Actions, add the secret
+   `WIDGET_DEPLOY_KEY` (the contents of `feed_key`) and the variables `WIDGET_REPO`
+   (`owner/surf-feed`) and `WIDGET_SPOTS` (spot ids separated by spaces). Then delete both key files.
+4. Run the workflow once from the Actions tab. The feed is then at
+   `https://raw.githubusercontent.com/<owner>/surf-feed/main/<spot_id>.json`.
+
 ## Roadmap ideas
 
 * Learn per-spot `gain` and per-model biases by season and direction from the archive
