@@ -23,6 +23,7 @@ const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const compass = (d) => (d == null ? "–" : COMPASS[Math.round(((d % 360) + 360) % 360 / 22.5) % 16]);
 const ms = (iso) => Date.parse(iso);
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fmt = (v, d = 0) => (v == null || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
 
 function ratingIndex(score, label) {
@@ -84,13 +85,16 @@ function route() {
   resetCharts();
   disposeSwellMap();
   const m = location.pathname.match(/^\/spot\/([\w-]+)/);
+  const bd = location.pathname.match(/^\/breakdown(?:\/([\w-]+))?\/?$/);
   const onMap = location.pathname === "/";
-  // Map heights are open-ocean, so the face/Hawaiian switch does not apply there.
-  document.getElementById("scale-seg").hidden = onMap;
+  // Map heights are open-ocean and the breakdown describes sizes in words, so the face/Hawaiian switch does not apply.
+  document.getElementById("scale-seg").hidden = onMap || !!bd;
+  const page = onMap ? "map" : bd ? "breakdown" : "spots";
   document.querySelectorAll("[data-nav]").forEach((a) => {
-    if (a.dataset.nav === (onMap ? "map" : "spots")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (a.dataset.nav === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (m) renderSpot(m[1]);
+  if (bd) renderBreakdown(bd[1]);
+  else if (m) renderSpot(m[1]);
   else if (onMap) renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt, openSpot: (id) => { history.pushState({}, "", `/spot/${id}`); route(); window.scrollTo(0, 0); } });
   else renderHome();
 }
@@ -190,6 +194,7 @@ async function renderSpot(id) {
       <div>
         <div class="crumbs"><a href="/spots" data-link>All spots</a> · ${s.island} · ${s.region}</div>
         <h1>${s.name}</h1>
+        <a class="bd-link" href="/breakdown/${s.id}" data-link>Read the plain-English breakdown →</a>
       </div>
       <div class="muted" style="font-size:12px">Updated ${tzFmt(tz, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(f.generated_at))} · faces ${s.facing}° · ${s.break_type}</div>
     </div>
@@ -486,6 +491,69 @@ async function renderSpot(id) {
     drawDays(); drawSurf(); drawSwell(); drawWind(); drawTide(); drawTable();
   }
   drawAll(); drawPlume(); drawBuoy();
+}
+
+// ---------- plain-English breakdown ----------
+const breakdownCache = new Map();
+async function renderBreakdown(id) {
+  let list;
+  try { list = await spots(); } catch (e) { app.innerHTML = `<p class="error pad">Could not load spots: ${e.message}</p>`; return; }
+  let last = null;
+  try { last = localStorage.getItem("breakdownSpot"); } catch {}
+  if (!id || !list.some((s) => s.id === id)) {
+    id = list.some((s) => s.id === last) ? last : list[0].id;
+    history.replaceState({}, "", `/breakdown/${id}`);
+  }
+  try { localStorage.setItem("breakdownSpot", id); } catch {}
+  const path = `/breakdown/${id}`;
+  const spot = list.find((s) => s.id === id);
+  document.title = `${spot.name} breakdown · Ocean Forecast Engine`;
+  const islands = [...new Set(list.map((s) => s.island))];
+  const picker = `<label class="bd-pick"><span class="muted">Spot</span>
+    <select id="bd-spot">${islands.map((isl) => `<optgroup label="${esc(isl)}">${list.filter((s) => s.island === isl).map((s) =>
+      `<option value="${s.id}"${s.id === id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
+  const head = `<div class="spot-head">
+      <div><div class="crumbs">Plain-English breakdown · ${esc(spot.island)} · ${esc(spot.region)}</div><h1>${esc(spot.name)}</h1></div>
+      ${picker}
+    </div>`;
+  app.innerHTML = head + `<p class="muted pad">Reading the forecast…</p>`;
+  const bindPicker = () => document.getElementById("bd-spot").addEventListener("change", (e) => {
+    history.pushState({}, "", `/breakdown/${e.target.value}`); route();
+  });
+  bindPicker();
+
+  if (!breakdownCache.has(id)) breakdownCache.set(id, getJSON(`/api/breakdown/${id}`).catch((e) => { breakdownCache.delete(id); throw e; }));
+  let b;
+  try { b = await breakdownCache.get(id); } catch (e) {
+    if (location.pathname !== path) return;
+    app.innerHTML = head + `<p class="error pad">Breakdown unavailable: ${esc(e.message)}</p>`; bindPicker(); return;
+  }
+  if (location.pathname !== path) return;
+  const tz = spot.tz;
+  const updated = tzFmt(tz, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(b.generated_at));
+  app.innerHTML = head + `
+    <section class="panel bd-hero">
+      ${b.label ? `<div>${chip({ score: b.score, label: b.label })}</div>` : ""}
+      <h2 class="bd-headline">${esc(b.headline)}</h2>
+      <p class="bd-summary">${esc(b.summary)}</p>
+      ${b.best_window ? `<p class="bd-window"><span class="muted">Best window</span> <b>${esc(b.best_window.text)}</b></p>` : ""}
+      <div class="muted bd-meta">Updated ${updated} · <a href="/spot/${id}" data-link>Full forecast and charts →</a></div>
+    </section>
+    <div class="bd-grid">
+      ${b.sections.map((s) => `<section class="panel bd-section">
+        <h2>${esc(s.title)}</h2>
+        <ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+      </section>`).join("")}
+    </div>
+    ${b.outlook.length ? `<section class="panel">
+      <h2>Next 7 days</h2>
+      <div class="table-wrap"><table class="bd-week">
+        <thead><tr><th>Day</th><th>Rating</th><th>Size</th><th>Best window</th></tr></thead>
+        <tbody>${b.outlook.map((o) => `<tr><td><b>${esc(o.name)}</b></td><td>${chip(o)}</td><td>${esc(o.size)}</td><td>${esc(o.window || "–")}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </section>` : ""}
+    <p class="note">This is written automatically from the model forecast. Always check conditions in person before you paddle out.</p>`;
+  bindPicker();
 }
 
 function methodology() {

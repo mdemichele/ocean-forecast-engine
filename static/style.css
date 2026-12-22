@@ -209,3 +209,27 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
   .map { height: 340px; min-height: 0; }
   .nav { order: 3; flex-basis: 100%; margin: 0; }
 }
+
+/* plain-English breakdown */
+.bd-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--accent); text-decoration: none; }
+.bd-link:hover { text-decoration: underline; }
+.bd-pick { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.bd-pick select {
+  font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-primary); min-width: 200px; max-width: 100%;
+}
+.bd-hero { padding: 20px; }
+.bd-headline { font-size: 22px; margin: 10px 0 6px; line-height: 1.25; }
+.bd-summary { font-size: 16px; margin: 0 0 10px; }
+.bd-window { margin: 0 0 10px; font-size: 15px; }
+.bd-meta { font-size: 12px; }
+.bd-meta a { color: var(--accent); text-decoration: none; }
+.bd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.bd-grid .panel { margin-bottom: 0; }
+.bd-section ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.bd-section li + li { margin-top: 6px; }
+.bd-week td, .bd-week th { white-space: nowrap; }
+@media (max-width: 600px) {
+  .bd-grid { grid-template-columns: 1fr; }
+  .bd-pick, .bd-pick select { width: 100%; }
+}
