@@ -47,6 +47,8 @@ and look for console errors. This needs network access to the data sources below
   the wave models are required.
 - **Saved formats have readers.** Raise `SCHEMA` in `archive.py` or `widget.py` when a field
   changes meaning or goes away. `verify.py` must still read old snapshots.
+- **Stay inside GitHub's free Actions minutes.** Every job needs a short `timeout-minutes` and a
+  standard Linux runner. `tests/test_workflows.py` enforces this and caps the scheduled jobs.
 - **Be polite to the free APIs.** Keep the caching, and fetch spots one at a time in batch jobs.
 
 ## Easy to get wrong
