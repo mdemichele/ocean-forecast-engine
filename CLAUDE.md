@@ -20,7 +20,7 @@ whose right answer is known. If it fails, assume the engine is wrong, not the te
 loosen its tolerance to get a pass.
 
 The check does not look at the page. For front-end changes, also run
-`uvicorn app.main:app --reload`, open `/`, `/spots`, `/spot/hookipa` and `/breakdown/hookipa`,
+`uvicorn app.main:app --reload`, open `/`, `/dives`, `/spots`, `/spot/hookipa` and `/breakdown/hookipa`,
 and look for console errors. This needs network access to the data sources below.
 
 ## Where things are
@@ -31,6 +31,7 @@ and look for console errors. This needs network access to the data sources below
 | `app/engine/forecast.py` | Assembles a spot forecast from everything else. Start here |
 | `app/engine/` (rest) | The math: ensemble, spectra, surf height, wind, tide, rating |
 | `app/spots.json` | The spot catalog. Fields are explained in the README |
+| `app/engine/divemap.py`, `app/dive_sites.json` | Dive map ratings and sites |
 | `app/archive.py`, `app/verify.py` | Daily snapshots, and scoring them against the buoys |
 | `app/widget.py` | Small feed for the phone widget |
 | `static/` | Front end. `static/vendor/ol.js` is generated: rebuild it from `ol-entry.js`, don't edit it |
@@ -58,6 +59,7 @@ and look for console errors. This needs network access to the data sources below
 - The engine works in meters and UTC. Feet and local time are for output.
 - Swell map heights are raw model values. Spot pages use the buoy-corrected ensemble. They are
   not meant to match.
+- Dive ratings are a safety hint. Missing data must never make one better, and the worst factor decides.
 - Don't change a spot's `gain` by feel. Use archived forecasts or observed surf, and say
   which in the PR.
 

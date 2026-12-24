@@ -161,3 +161,18 @@ async def wind_ensemble(lat: float, lon: float, past_days: int = 1, forecast_day
         "models": split_models(hourly, WIND_MODELS, WIND_VARS),
         "sun": sun,
     }
+
+
+async def weather_points(points: list[tuple[float, float]], past_days: int, forecast_days: int) -> list[dict]:
+    """Best-match wind (knots) and rain (mm per hour) at many points in a single request."""
+    params = {
+        "latitude": ",".join(str(lat) for lat, _ in points),
+        "longitude": ",".join(str(lon) for _, lon in points),
+        "hourly": "wind_speed_10m,wind_direction_10m,precipitation",
+        "past_days": past_days,
+        "forecast_days": forecast_days,
+        "wind_speed_unit": "kn",
+        "timezone": "GMT",
+    }
+    data = await fetch(WEATHER_URL, params, ttl=MODEL_TTL, as_json=True)
+    return data if isinstance(data, list) else [data]

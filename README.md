@@ -45,6 +45,21 @@ list is at `/spots`.
   `static/vendor/` (rebuild steps in `ol-entry.js`), and the coastline is a simplified
   [GSHHG](https://www.soest.hawaii.edu/pwessel/gshhg/) (LGPL) extract in `static/geo/`.
 
+## Maui dive map
+
+`/dives` rates eight dive and snorkel sites good, fair or no-go for each daylight hour of the next
+seven days, with the best window per day (`app/engine/divemap.py`, sites in `app/dive_sites.json`).
+
+* The worst factor decides: breaking-wave size at the site, wind, and rain over the last 72 hours on the slopes
+  above it. Low tide tightens the wave limit at shallow sites. Missing data can lower a rating,
+  never raise it.
+* The limits are starting guesses, not published standards, and so are each site's `facing` and
+  `window`. Tune them against real dives, and say in the PR what you compared.
+* Visibility is inferred, not measured. Currents are not covered.
+* Active National Weather Service alerts show as a banner. They do not change the ratings.
+* Most positions are from the state's
+  [day-use mooring list](https://dlnr.hawaii.gov/dobor/?p=442). Kapalua, Black Rock and Ulua were placed by hand.
+
 ## Data sources (all free, keyless)
 
 | What | Source | Notes |
@@ -53,6 +68,7 @@ list is at `/spots`.
 | Wind | [Open-Meteo Forecast API](https://open-meteo.com/en/docs) | ECMWF IFS, **ECMWF AIFS (ML)**, NOAA GFS, DWD ICON, UK Met Office, Météo-France, JMA, CMC GEM |
 | Buoys | [NOAA NDBC realtime2](https://www.ndbc.noaa.gov/) | Bulk obs (`.txt`) + directional spectra (`.data_spec`, `.swdir`, `.swdir2`, `.swr1`, `.swr2`) |
 | Tides | [NOAA CO-OPS](https://api.tidesandcurrents.noaa.gov/api/prod/) | Harmonic high/low predictions, MLLW |
+| Alerts | [NWS API](https://www.weather.gov/documentation/services-web-api) | Active surf, wind, flood and marine alerts, for the dive map |
 | SST / currents | Open-Meteo Marine (best-match ocean model) | |
 
 ## How the engine works
@@ -124,6 +140,7 @@ The Hawaiian scale is taken as half the face height.
 | `GET /api/forecast/{spot_id}` | Hourly forecast (surf, swells, wind, tide, rating, power, SST), daily summary, tides, sun, buoy analysis, ensemble skill and verification |
 | `GET /api/swell-map` | 3-hourly swell trains and per-point arrows around Maui |
 | `GET /api/swell-map/heights` | Wave-height bands for each swell-map frame, as GeoJSON geometry (501 without RustGIS) |
+| `GET /api/dive-map` | Hourly ratings, reasons and best windows for Maui dive sites, plus active alerts |
 | `GET /api/buoy/{id}` | Latest buoy obs, MEM spectrum, partitions, 3-day history |
 | `GET /api/health` | Liveness |
 
