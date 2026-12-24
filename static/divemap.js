@@ -86,7 +86,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
     f.set("site", s.id);
     pins.addFeature(f);
   }
-  const extent = ol.transformExtent(small ? [-156.9, 20.58, -156.33, 21.06] : EXTENT, "EPSG:4326", "EPSG:3857");
+  const extent = ol.transformExtent(small ? [-156.85, 20.58, -156.22, 21.06] : EXTENT, "EPSG:4326", "EPSG:3857");
   const map = view.map = new ol.Map({
     target: "map",
     layers: [land, new ol.VectorLayer({ source: pins })],
