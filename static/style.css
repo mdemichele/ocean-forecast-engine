@@ -23,6 +23,8 @@
   /* swell map: water, land, and period bands short to long */
   --water: #dcebf3; --land: #f3efe4; --shore: #a39c88;
   --p0: #64788a; --p1: #0f7f8c; --p2: #d4541a; --p3: #a3155f;
+  /* wave height bands, low to high; light enough for the arrows to stay readable */
+  --h0: #e6f1f7; --h1: #cde1f1; --h2: #b3d0ea; --h3: #97bce0; --h4: #7aa6d4; --h5: #5e8fc6; --h-none: #e4e4e4;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -43,6 +45,7 @@
   --selected: rgba(51, 140, 237, .10);
   --water: #12222d; --land: #34362f; --shore: #6f7263;
   --p0: #8fa3b5; --p1: #35bccb; --p2: #ff8a4c; --p3: #ff6bb0;
+  --h0: #142733; --h1: #183244; --h2: #1c3f58; --h3: #204d6e; --h4: #255c85; --h5: #2b6c9d; --h-none: #262626;
 }
 
 * { box-sizing: border-box; }
@@ -185,6 +188,8 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
 .when { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
 .map { height: min(66vh, 640px); min-height: 380px; background: var(--water); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+/* Gray where there is no estimate, so it can't be read as small waves. */
+.map.shaded { background: var(--h-none); }
 .map .ol-attribution { background: none; font-size: 11px; }
 .map .ol-attribution ul { color: var(--text-secondary); text-shadow: none; }
 .map .ol-attribution button { display: none; }
@@ -203,6 +208,7 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
 .swell-row[aria-pressed="true"] { box-shadow: 0 0 0 1px var(--c) inset; }
 .map-legend { margin-top: 14px; gap: 6px 12px; }
 .map-legend b { flex-basis: 100%; font-weight: 600; }
+.map-legend label { flex-basis: 100%; font-weight: 600; cursor: pointer; }
 @media (max-width: 860px) {
   .map-layout { grid-template-columns: minmax(0, 1fr); }
   .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }

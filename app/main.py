@@ -1,6 +1,7 @@
 """FastAPI app: JSON API + static web front end."""
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -11,7 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import breakdown, forecast, swellmap
+from .engine import breakdown, forecast, heightfield, swellmap
 from .sources import http
 from . import widget
 
@@ -61,6 +62,18 @@ async def swell_map():
     except Exception as exc:
         logging.exception("swell map failed")
         raise HTTPException(502, f"upstream data unavailable: {exc}") from exc
+
+
+@app.get("/api/swell-map/heights")
+async def swell_map_heights():
+    data = await swell_map()
+    try:
+        return await asyncio.to_thread(heightfield.build, data)
+    except heightfield.Unavailable as exc:
+        raise HTTPException(501, str(exc)) from exc
+    except Exception as exc:
+        logging.exception("height shading failed")
+        raise HTTPException(500, f"height shading failed: {exc}") from exc
 
 
 @app.get("/api/buoy/{buoy_id}")

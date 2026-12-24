@@ -1,5 +1,6 @@
 // Maui swell map: which way each swell is coming from, drawn over a bundled coastline.
-// No tile server or API key: the only network call is our own /api/swell-map.
+// No tile server or API key: the only network calls are our own
+// /api/swell-map and /api/swell-map/heights.
 
 const CENTER = [-156.35, 20.8];
 const EXTENT = [-157.4, 20.08, -155.3, 21.52];
@@ -13,7 +14,7 @@ const PLACES = [
   ["Kahului", -156.47, 20.885, 0], ["Lahaina", -156.678, 20.875, 0], ["Kīhei", -156.446, 20.755, 0], ["Hāna", -155.99, 20.758, 0],
 ];
 
-const view = { map: null, timer: null, token: 0, time: null, only: null, data: null, loaded: 0 };
+const view = { map: null, timer: null, token: 0, time: null, only: null, data: null, loaded: 0, heights: null, shade: true };
 
 export function disposeSwellMap() {
   view.token++;
@@ -26,6 +27,7 @@ async function load(getJSON) {
   if (!view.data || Date.now() - view.loaded > 30 * 60e3) {
     view.data = await getJSON("/api/swell-map");
     view.loaded = Date.now();
+    view.heights = null;
   }
   return view.data;
 }
@@ -74,6 +76,7 @@ export async function renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt,
         <h2>Swells in the water</h2>
         <div id="swells"></div>
         <div class="legend map-legend"><b>Period</b>${BANDS.map(([, l], i) => `<span><i style="background:var(--p${i})"></i>${l}</span>`).join("")}</div>
+        <div id="heights" class="legend map-legend" hidden></div>
         <p class="note">Arrows point the way the waves travel. Longer small arrows mean bigger waves at that spot.
         Heights are open-ocean, from NOAA's GFS-Wave model, not breaking surf and not corrected against a buoy.</p>
       </aside>
@@ -90,6 +93,7 @@ export async function renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt,
     source: new ol.VectorSource({ features: new ol.GeoJSON().readFeatures(coast, { featureProjection: "EPSG:3857" }) }),
     style: new ol.Style({ fill: new ol.Fill({ color: C.land }), stroke: new ol.Stroke({ color: C.shore, width: 1 }) }),
   });
+  const shade = new ol.VectorSource(), shadeLayer = new ol.VectorLayer({ source: shade });
   const beams = new ol.VectorSource(), field = new ol.VectorSource(), marks = new ol.VectorSource();
   const small = document.getElementById("map").clientWidth < 600;
   for (const [name, lon, lat, big] of PLACES.filter((p) => p[3] || !small)) {
@@ -112,7 +116,7 @@ export async function renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt,
   const extent = ol.transformExtent(EXTENT, "EPSG:4326", "EPSG:3857");
   const map = view.map = new ol.Map({
     target: "map",
-    layers: [land, new ol.VectorLayer({ source: field }), new ol.VectorLayer({ source: beams }), new ol.VectorLayer({ source: marks })],
+    layers: [shadeLayer, land, new ol.VectorLayer({ source: field }), new ol.VectorLayer({ source: beams }), new ol.VectorLayer({ source: marks })],
     controls: ol.defaultControls({ attributionOptions: { collapsible: false } }).extend([new ol.ScaleLine({ units: "us" })]),
     // Leave the wheel to the page, so scrolling past the map does not zoom it.
     interactions: ol.defaultInteractions({ mouseWheelZoom: false }),
@@ -170,6 +174,39 @@ export async function renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt,
     field.addFeature(f);
   }
 
+  // Shading adds up every wave train, so it is hidden while one swell is followed.
+  // The outline in the fill color hides hairline gaps between neighboring bands.
+  const bandStyle = [0, 1, 2, 3, 4, 5].map((i) => {
+    const color = css(`--h${i}`);
+    return new ol.Style({ fill: new ol.Fill({ color }), stroke: new ol.Stroke({ color, width: 1 }) });
+  });
+  const geo = new ol.GeoJSON();
+  let shadedTime = null;
+  function drawShade(time, only) {
+    const on = view.shade && only < 0 && !!view.heights;
+    shadeLayer.setVisible(on);
+    map.getTargetElement().classList.toggle("shaded", on);
+    if (!view.heights || shadedTime === time) return;
+    shadedTime = time;
+    shade.clear();
+    for (const b of view.heights.frames.find((h) => h.time === time)?.bands || []) {
+      const f = new ol.Feature(geo.readGeometry(b.geometry, { featureProjection: "EPSG:3857" }));
+      f.setStyle(bandStyle[b.band]);
+      shade.addFeature(f);
+    }
+  }
+  function showHeightLegend() {
+    const L = view.heights.levels_ft, box = document.getElementById("heights");
+    const label = (i) => (i === 0 ? `Under ${L[0]} ft` : i === L.length ? `${L.at(-1)} ft and up` : `${L[i - 1]}–${L[i]} ft`);
+    box.innerHTML = `<label><input type="checkbox" id="shade" ${view.shade ? "checked" : ""}> Shade wave height</label>
+      ${bandStyle.map((_, i) => `<span><i style="background:var(--h${i})"></i>${label(i)}</span>`).join("")}
+      <span><i style="background:var(--h-none)"></i>No estimate</span>
+      <span class="note">All swells and wind waves combined, estimated between model points. Gray water, like the channels
+      west of Maui, is too far from one.</span>`;
+    box.hidden = false;
+    document.getElementById("shade").addEventListener("change", (e) => { view.shade = e.target.checked; draw(); });
+  }
+
   const near = (a, b) => Math.abs(((a.dir - b.dir + 540) % 360) - 180) <= 35 && Math.abs(a.tp_s - b.tp_s) <= 3;
   function draw() {
     const f = frames[idx], t = new Date(f.time);
@@ -180,6 +217,7 @@ export async function renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt,
     const shown = (i) => only < 0 || i === only;
 
     beams.clear(); field.clear();
+    drawShade(f.time, only);
     f.arrows.filter((a) => shown(a.train)).forEach((a) => drawArrow(a, C.p[band(f.swells[a.train].tp_s)]));
     f.swells.map((s, i) => ({ s, i })).filter(({ i }) => (only < 0 ? i < 4 : i === only)).reverse().forEach(({ s }) => drawBeam(s));
 
@@ -214,5 +252,16 @@ export async function renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt,
     draw();
     document.querySelector(`[data-s="${b.dataset.s}"]`)?.focus();
   });
+  draw();
+
+  // Shading is an extra: the map is already usable, and stays so if this fails.
+  try {
+    view.heights ??= await getJSON("/api/swell-map/heights");
+  } catch (e) {
+    console.info(`No height shading: ${e.message}`);
+    return;
+  }
+  if (token !== view.token) return;
+  showHeightLegend();
   draw();
 }

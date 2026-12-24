@@ -1,0 +1,3 @@
+# Optional: shades wave height on the Maui map. Kept out of requirements.txt because it is
+# about 150 MB installed and the scheduled jobs don't draw maps. Pinned: RustGIS is young.
+rustgis==0.12.0; python_version >= "3.12"

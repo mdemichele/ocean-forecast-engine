@@ -90,10 +90,13 @@ def build(locations: list[dict], now: datetime) -> dict:
         if t < start or t.hour % STEP_HOURS:
             continue
         parts = []
+        energy: dict[int, float] = {}  # point -> sum of hs^2 over every partition, small ones too
         for pt, loc in enumerate(locations):
             for kind, var in PARTITIONS.items():
                 hs, tp, d = (_column(loc["hourly"], f"{var}_{f}", len(times))[i]
                              for f in ("height", "period", "direction"))
+                if hs is not None:
+                    energy[pt] = energy.get(pt, 0.0) + hs ** 2
                 if hs is None or tp is None or d is None or hs < MIN_HS or tp <= 0:
                     continue
                 parts.append({"pt": pt, "type": kind, "hs": hs, "tp": tp, "dir": d})
@@ -103,6 +106,8 @@ def build(locations: list[dict], now: datetime) -> dict:
         frames.append({
             "time": t.strftime("%Y-%m-%dT%H:%MZ"),
             "swells": trains,
+            # All waves at each point combined. None where the model has no data.
+            "hs_m": [round(math.sqrt(energy[k]), 2) if k in energy else None for k in range(len(locations))],
             "arrows": [{"pt": p["pt"], "train": p["train"], "hs_m": round(p["hs"], 2),
                         "tp_s": round(p["tp"], 1), "dir": round(p["dir"]) % 360}
                        for p in parts if p["train"] is not None],
