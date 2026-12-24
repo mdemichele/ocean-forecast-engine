@@ -34,6 +34,10 @@ list is at `/spots`.
 
 * Large arrows are the wave trains in the water, up to four at once. Small arrows show the
   same trains at open-water model points, so island shadowing is visible. Color is period.
+* Shading is total wave height, all swells and wind waves combined. [RustGIS](https://github.com/opengeos/RustGIS)
+  (Apache-2.0) kriges it between the model points and contours it (`app/engine/heightfield.py`).
+  It is optional: `pip install -r requirements-map.txt` (Python 3.12+, about 150 MB). Without it
+  the map works unshaded. Water far from a model point, like the ʻAuʻau Channel, is left gray.
 * Step through 8 days with the slider, or click a swell in the list to follow only that one.
 * Heights are raw open-ocean values from NOAA GFS-Wave 0.16° (`app/engine/swellmap.py`), not
   the buoy-corrected ensemble or breaking surf used on the spot pages.
@@ -119,6 +123,7 @@ The Hawaiian scale is taken as half the face height.
 | `GET /api/spots` | Spot catalog |
 | `GET /api/forecast/{spot_id}` | Hourly forecast (surf, swells, wind, tide, rating, power, SST), daily summary, tides, sun, buoy analysis, ensemble skill and verification |
 | `GET /api/swell-map` | 3-hourly swell trains and per-point arrows around Maui |
+| `GET /api/swell-map/heights` | Wave-height bands for each swell-map frame, as GeoJSON geometry (501 without RustGIS) |
 | `GET /api/buoy/{id}` | Latest buoy obs, MEM spectrum, partitions, 3-day history |
 | `GET /api/health` | Liveness |
 
