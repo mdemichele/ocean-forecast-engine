@@ -136,7 +136,7 @@ def test_snapshot_covers_a_dive_from_this_morning_or_yesterday(monkeypatch):
     nine = now.astimezone(divemap.TZ).replace(hour=9, minute=20, second=0, microsecond=0)
     nine = nine if nine <= now else nine - timedelta(days=1)
     got = asyncio.run(_snap(nine))
-    assert got["rating"] == "good" and datetime.fromisoformat(got["time"]).astimezone(divemap.TZ).hour == 9
+    assert got["rating"] == "good" and divemap._t(got["time"]).astimezone(divemap.TZ).hour == 9
     assert asyncio.run(_snap(now - timedelta(days=2))) is None
 
 

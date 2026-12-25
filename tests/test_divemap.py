@@ -68,7 +68,7 @@ def test_south_swell_does_the_reverse():
 
 def test_hours_are_daylight_from_now_and_no_wave_data_is_not_calm():
     hours = _build(_sea(swell_wave=(0.3, 12.0, 330)))["ulua"]["hours"]
-    local = [datetime.fromisoformat(h["time"]).astimezone(divemap.TZ).hour for h in hours]
+    local = [divemap._t(h["time"]).astimezone(divemap.TZ).hour for h in hours]
     assert local[0] == 7 and min(local) >= 7 and max(local) <= 17
     assert _build(_sea())["ulua"]["hours"] == []
 
