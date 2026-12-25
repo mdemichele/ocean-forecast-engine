@@ -81,7 +81,9 @@ sampled by the volunteers of [Hui O Ka Wai Ola](https://www.huiokawaiola.com). I
   which looks like a lab spreadsheet error.
 * Data: Hui O Ka Wai Ola Water Quality Data, [doi:10.5281/zenodo.1173717](https://doi.org/10.5281/zenodo.1173717), CC BY 4.0.
 
-## Dive log
+## Dive log (beta)
+
+This is a trial. Don't build more on it until boat operators are using it: `python -m app.divelog list` shows how many reports each has sent.
 
 `/log` lets boat operators record what a dive was really like: their overall call, visibility, current, surge, water
 temperature and notes (`app/divelog.py`). The newest report at each site shows on the dive map for two days.

@@ -33,7 +33,7 @@ and look for console errors. This needs network access to the data sources below
 | `app/spots.json` | The spot catalog. Fields are explained in the README |
 | `app/engine/divemap.py`, `app/dive_sites.json` | Dive map ratings and sites. Water advisories come from `app/sources/doh.py` |
 | `scripts/build_reef_water.py`, `app/reef_water.json` | Reef water report card. The JSON is generated: rerun the script, don't edit it |
-| `app/divelog.py`, `static/divelog.js` | Boat operator dive log: SQLite storage, operator codes, offline queue |
+| `app/divelog.py`, `static/divelog.js` | Boat operator dive log, in beta. Fix bugs, but don't extend it until operators use it. SQLite storage, operator codes, offline queue |
 | `app/archive.py`, `app/verify.py` | Daily snapshots, and scoring them against the buoys |
 | `app/widget.py` | Small feed for the phone widget |
 | `static/` | Front end. `static/vendor/ol.js` is generated: rebuild it from `ol-entry.js`, don't edit it |

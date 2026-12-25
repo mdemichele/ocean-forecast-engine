@@ -46,7 +46,7 @@ export async function renderDiveLog(app, { tzFmt, esc }) {
   const whenF = tzFmt(TZ, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const nowLocal = () => new Date(Date.now() - 10 * 3600e3).toISOString().slice(0, 16);
   const badge = (c) => `<span class="dive-badge ${c}">${CALLS[c]}</span>`;
-  app.innerHTML = `<div class="map-head"><h1>Dive log</h1><a href="/api/dive-log.csv" download>Download CSV</a></div>
+  app.innerHTML = `<div class="map-head"><h1>Dive log <span class="beta">Beta</span></h1><a href="/api/dive-log.csv" download>Download CSV</a></div>
     <p class="muted">Boat operators record what the water was really like. Reports show on the <a href="/dives" data-link>dive map</a> for two days.</p>
     <div class="log-layout"><section class="panel" id="log-side" aria-label="Add a report"></section>
       <div><section class="panel" id="log-list" aria-label="Reports"><p class="muted">Loading reports…</p></section><section class="panel" id="log-score" hidden></section></div></div>`;
