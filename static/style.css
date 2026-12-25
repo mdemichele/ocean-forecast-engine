@@ -216,6 +216,25 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
   .nav { order: 3; flex-basis: 100%; margin: 0; }
 }
 
+/* Dive map */
+.alert { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--border); border-left: 4px solid var(--critical); border-radius: 8px; background: var(--surface-1); }
+.dive-row { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+.dive-row:has([aria-expanded="true"]) { border-color: var(--accent); }
+.dive-row > button { display: grid; gap: 3px; width: 100%; padding: 9px 11px; font: inherit; font-size: 13px; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.dive-row > button > span:first-child { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.dive-badge { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #191919; }
+.dive-badge.good, .dive-strip .good { background: var(--good); }
+.dive-badge.fair, .dive-strip .fair { background: var(--warning); }
+.dive-badge.no_go, .dive-strip .no_go { background: var(--critical); }
+.dive-badge.no_go { color: #fff; }
+.dive-detail { padding: 2px 11px 11px; }
+.dive-strip { display: flex; gap: 2px; margin: 4px 0 10px; }
+.dive-strip i { flex: 1; height: 8px; border-radius: 2px; }
+.dive-strip .now { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+.dive-detail dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 13px; }
+.dive-detail dt { color: var(--text-secondary); }
+.dive-detail dd { margin: 0; text-align: right; }
+
 /* plain-English breakdown */
 .bd-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .bd-link:hover { text-decoration: underline; }

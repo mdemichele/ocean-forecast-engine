@@ -1,0 +1,18 @@
+{
+  "rain_areas": {
+    "northwest": [20.95, -156.62],
+    "west": [20.92, -156.64],
+    "pali": [20.84, -156.58],
+    "south": [20.68, -156.38]
+  },
+  "sites": [
+    {"id": "honolua-bay", "name": "Honolua Bay", "region": "Northwest", "lat": 21.0146, "lon": -156.6391, "model_lat": 21.06, "model_lon": -156.68, "facing": 340, "window": [285, 25], "rain_area": "northwest", "tide_station": "1615680", "access": "shore"},
+    {"id": "kapalua-bay", "name": "Kapalua Bay", "region": "Northwest", "lat": 20.9996, "lon": -156.6695, "model_lat": 21.03, "model_lon": -156.73, "facing": 310, "window": [260, 10], "gain": 0.85, "rain_area": "northwest", "tide_station": "1615680", "access": "shore"},
+    {"id": "black-rock", "name": "Black Rock", "region": "West", "lat": 20.9272, "lon": -156.6990, "model_lat": 20.93, "model_lon": -156.77, "facing": 270, "window": [195, 345], "gain": 0.8, "rain_area": "west", "tide_station": "TPT2799", "access": "shore"},
+    {"id": "olowalu", "name": "Olowalu", "region": "West", "lat": 20.8047, "lon": -156.6147, "model_lat": 20.76, "model_lon": -156.65, "facing": 215, "window": [160, 265], "gain": 0.7, "shallow": true, "rain_area": "pali", "tide_station": "TPT2799", "access": "shore"},
+    {"id": "coral-gardens", "name": "Coral Gardens", "region": "West", "lat": 20.7881, "lon": -156.5609, "model_lat": 20.74, "model_lon": -156.58, "facing": 190, "window": [145, 260], "gain": 0.8, "rain_area": "pali", "tide_station": "TPT2799", "access": "boat"},
+    {"id": "ulua", "name": "Ulua Beach", "region": "South", "lat": 20.6903, "lon": -156.4468, "model_lat": 20.68, "model_lon": -156.52, "facing": 255, "window": [180, 280], "rain_area": "south", "tide_station": "TPT2799", "access": "shore"},
+    {"id": "makena", "name": "Five Graves and Turtle Town", "region": "South", "lat": 20.6511, "lon": -156.4467, "model_lat": 20.65, "model_lon": -156.53, "facing": 260, "window": [180, 280], "rain_area": "south", "tide_station": "TPT2799", "access": "shore or boat"},
+    {"id": "molokini", "name": "Molokini crater", "region": "South", "lat": 20.6335, "lon": -156.4950, "model_lat": 20.65, "model_lon": -156.55, "facing": 350, "window": [130, 285], "tide_station": "TPT2799", "access": "boat"}
+  ]
+}

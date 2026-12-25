@@ -12,7 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .engine import breakdown, forecast, heightfield, swellmap
+from .engine import breakdown, divemap, forecast, heightfield, swellmap
 from .sources import http
 from . import widget
 
@@ -76,6 +76,15 @@ async def swell_map_heights():
         raise HTTPException(500, f"height shading failed: {exc}") from exc
 
 
+@app.get("/api/dive-map")
+async def dive_map():
+    try:
+        return await divemap.maui()
+    except Exception as exc:
+        logging.exception("dive map failed")
+        raise HTTPException(502, f"upstream data unavailable: {exc}") from exc
+
+
 @app.get("/api/buoy/{buoy_id}")
 async def buoy(buoy_id: str):
     if not buoy_id.isalnum() or len(buoy_id) > 8:
@@ -105,6 +114,7 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 @app.get("/")
 @app.get("/spots")
+@app.get("/dives")
 async def index():
     return FileResponse(ROOT / "static" / "index.html")
 

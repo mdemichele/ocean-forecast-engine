@@ -1,5 +1,6 @@
 import { timeChart, el, arrow, arrowHTML, polarSpectrum, niceMax, resetCharts, hideTooltip } from "./charts.js";
 import { renderSwellMap, disposeSwellMap } from "./map.js";
+import { renderDiveMap, disposeDiveMap } from "./divemap.js";
 
 const app = document.getElementById("app");
 const state = {
@@ -84,17 +85,19 @@ function route() {
   hideTooltip();
   resetCharts();
   disposeSwellMap();
+  disposeDiveMap();
   const m = location.pathname.match(/^\/spot\/([\w-]+)/);
   const bd = location.pathname.match(/^\/breakdown(?:\/([\w-]+))?\/?$/);
-  const onMap = location.pathname === "/";
+  const onMap = location.pathname === "/", onDives = location.pathname === "/dives";
   // Map heights are open-ocean and the breakdown describes sizes in words, so the face/Hawaiian switch does not apply.
-  document.getElementById("scale-seg").hidden = onMap || !!bd;
-  const page = onMap ? "map" : bd ? "breakdown" : "spots";
+  document.getElementById("scale-seg").hidden = onMap || onDives || !!bd;
+  const page = onMap ? "map" : onDives ? "dives" : bd ? "breakdown" : "spots";
   document.querySelectorAll("[data-nav]").forEach((a) => {
     if (a.dataset.nav === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   if (bd) renderBreakdown(bd[1]);
   else if (m) renderSpot(m[1]);
+  else if (onDives) renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc });
   else if (onMap) renderSwellMap(app, { spots, getJSON, compass, fmt, tzFmt, openSpot: (id) => { history.pushState({}, "", `/spot/${id}`); route(); window.scrollTo(0, 0); } });
   else renderHome();
 }

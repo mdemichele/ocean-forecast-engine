@@ -1,0 +1,167 @@
+"""Good / fair / no-go for Maui dive and snorkel sites, hour by hour in daylight.
+
+The worst single factor decides, the way a careful diver would call it: calm wind does not
+make up for surf. Missing data can only lower a rating, never raise it.
+
+* Waves: each swell is put through the same site exposure and breaking formula as the surf
+  spots, and the bigger sets are rated. Longer periods count for more, as they do for surge.
+* Wind: speed at the site, for chop and drift.
+* Rain: the last 72 hours on the slopes that drain to the site. Hawaii's Department of Health
+  says to stay out of brown water for 48 to 72 hours after heavy rain.
+* Tide: only matters at shallow sites, where low water leaves less room over the reef.
+
+Swell windows follow each site's line of sight to open ocean past the neighboring land. Molokini's
+crater faces north, but Maui blocks north swell there, so its afternoon chop shows up as wind.
+
+The limits below are starting guesses, not published standards. Tune them against real dives.
+Visibility is inferred from the same inputs. Nothing here measures it.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from ..sources import coops, nws, openmeteo
+from . import surf, tide
+from .forecast import _iso, _r, _safe
+from .swellmap import PARTITIONS, _column
+
+_DATA = json.loads((Path(__file__).parent.parent / "dive_sites.json").read_text())
+SITES, RAIN_AREAS = _DATA["sites"], _DATA["rain_areas"]
+
+TZ = ZoneInfo("Pacific/Honolulu")
+DAYS = 7
+FIRST_HOUR, LAST_HOUR = 7, 17
+RAIN_HOURS = 72
+
+SURF_FT = (3.0, 5.0)       # at or under the first is good, over the second is no-go
+SURF_FT_LOW_TIDE = (2.0, 4.0)  # shallow sites at low tide
+WIND_KN = (10, 17)
+RAIN_IN = (0.25, 1.0)
+
+ORDER = ("good", "fair", "no_go")
+
+
+def _level(value: float, limits: tuple[float, float]) -> int:
+    return 0 if value <= limits[0] else 1 if value <= limits[1] else 2
+
+
+def rate(surf_ft: float, wind_kn: float | None, rain_in: float | None, low_and_shallow: bool = False) -> dict:
+    """Rating, the reasons for it (worst first) and a visibility guess."""
+    found = []
+    w = _level(surf_ft, SURF_FT_LOW_TIDE if low_and_shallow else SURF_FT)
+    if w:
+        text = f"sets around {surf_ft:.0f} ft"
+        found.append((w, ("Heavy surf and surge, " if w == 2 else "Some surge, ") + text + (" over a shallow reef at low tide" if low_and_shallow else "")))
+    if wind_kn is None:
+        found.append((1, "No wind forecast"))
+    elif v := _level(wind_kn, WIND_KN):
+        found.append((v, f"{'Strong wind' if v == 2 else 'Choppy'}, {wind_kn:.0f} knots"))
+    if rain_in is None:
+        found.append((1, "No rain data, so check the water color"))
+    elif r := _level(rain_in, RAIN_IN):
+        found.append((r, f"{rain_in:.1f} in of rain in 3 days, {'brown water likely' if r == 2 else 'may be murky near streams'}"))
+    found.sort(key=lambda f: -f[0])
+
+    if rain_in is None or wind_kn is None:
+        vis = None
+    else:
+        k = max(_level(surf_ft, SURF_FT), _level(rain_in, RAIN_IN), 1 if wind_kn > 15 else 0)
+        vis = ("clear", "mixed", "murky")[k]
+    return {"rating": ORDER[found[0][0] if found else 0], "reasons": [t for _, t in found], "visibility": vis}
+
+
+def best_window(hours: list[dict]) -> dict | None:
+    """The longest run at the day's best rating; the earliest one on a tie. None if all no-go."""
+    top = min((ORDER.index(h["rating"]) for h in hours), default=2)
+    if top == 2:
+        return None
+    best, run = [], []
+    for h in hours:
+        joined = run and datetime.fromisoformat(h["time"]) - datetime.fromisoformat(run[-1]["time"]) == timedelta(hours=1)
+        run = (run + [h] if joined else [h]) if ORDER.index(h["rating"]) == top else []
+        if len(run) > len(best):
+            best = run
+    return {"rating": ORDER[top], "start": best[0]["time"],
+            "end": _iso(datetime.fromisoformat(best[-1]["time"]) + timedelta(hours=1))}
+
+
+def _rain_totals(loc: dict) -> dict[datetime, float]:
+    """Inches over the RAIN_HOURS up to each hour, skipping hours without a full record."""
+    times, mm = openmeteo.parse_times(loc["hourly"]["time"]), loc["hourly"].get("precipitation") or []
+    out = {}
+    for i in range(RAIN_HOURS - 1, len(mm)):
+        window = mm[i - RAIN_HOURS + 1:i + 1]
+        if None not in window:
+            out[times[i]] = sum(window) / 25.4
+    return out
+
+
+def build(marine: list[dict], weather: list[dict] | None, tides: dict[str, list[dict]],
+          alerts: list[dict] | None, now: datetime) -> dict:
+    """``weather`` covers the sites in order, then the rain areas. ``alerts`` None means unchecked."""
+    start = now.replace(minute=0, second=0, microsecond=0)
+    rain = {}
+    if weather:
+        rain = {k: _rain_totals(loc) for k, loc in zip(RAIN_AREAS, weather[len(SITES):])}
+    sites = []
+    for n, (site, sea) in enumerate(zip(SITES, marine)):
+        times = openmeteo.parse_times(sea["hourly"]["time"])
+        air = {}
+        if weather:
+            h = weather[n]["hourly"]
+            air = {t: (s, d) for t, s, d in zip(openmeteo.parse_times(h["time"]), h["wind_speed_10m"], h["wind_direction_10m"])}
+        tide_at = tide.curve(tides.get(site["tide_station"]) or [], times)
+        hours = []
+        for i, t in enumerate(times):
+            local = t.astimezone(TZ)
+            if t < start or not FIRST_HOUR <= local.hour <= LAST_HOUR:
+                continue
+            parts = []
+            for kind, var in PARTITIONS.items():
+                hs, tp, d = (_column(sea["hourly"], f"{var}_{f}", len(times))[i] for f in ("height", "period", "direction"))
+                if None not in (hs, tp, d) and tp > 0:
+                    parts.append({"type": kind, "hs": hs, "tp": tp, "dir": d})
+            if not parts:  # no wave data is not the same as a calm sea
+                continue
+            s = surf.surf_at_spot(parts, site)
+            wind_kn, wind_dir = air.get(t, (None, None))
+            td = tide_at.get(t)
+            # Molokini is an islet with no streams.
+            rain_in = rain.get(site["rain_area"], {}).get(t) if site.get("rain_area") else 0.0
+            low = bool(site.get("shallow") and td and td["category"] == "low")
+            main = max(s["partitions"], key=lambda p: p["hb_m"])
+            hours.append({
+                "time": _iso(t), "date": local.date().isoformat(),
+                **rate(s["face_ft_max"], wind_kn, rain_in, low),
+                "surf_ft": _r(s["face_ft_max"], 1),
+                "swell": {"hs_m": _r(main["hs"]), "tp_s": _r(main["tp"], 1), "dir": _r(main["dir"], 0)},
+                "wind_kn": _r(wind_kn, 0), "wind_dir": _r(wind_dir, 0),
+                "rain_in": _r(rain_in) if site.get("rain_area") else None,
+                "tide_ft": _r(td["ft"], 1) if td else None, "tide_trend": td["trend"] if td else None,
+            })
+        days: dict[str, list[dict]] = {}
+        for h in hours:
+            days.setdefault(h["date"], []).append(h)
+        sites.append({**{k: site[k] for k in ("id", "name", "region", "lat", "lon", "access")},
+                      "hours": hours, "best": {d: best_window(hs) for d, hs in days.items()}})
+    return {"generated_at": _iso(now), "tz": str(TZ), "alerts": alerts, "sites": sites}
+
+
+async def maui() -> dict:
+    now = datetime.now(timezone.utc)
+    stations = sorted({s["tide_station"] for s in SITES})
+    marine, weather, alerts, *preds = await asyncio.gather(
+        openmeteo.marine_points([(s["model_lat"], s["model_lon"]) for s in SITES], DAYS),
+        _safe(openmeteo.weather_points([(s["lat"], s["lon"]) for s in SITES] + [tuple(p) for p in RAIN_AREAS.values()],
+                                       RAIN_HOURS // 24, DAYS), "dive map weather"),
+        _safe(nws.maui_alerts(), "NWS alerts"),
+        *(_safe(coops.predictions(s, now, DAYS + 1), f"tides {s}") for s in stations),
+    )
+    out = build(marine, weather, {s: p["hilo"] for s, p in zip(stations, preds) if p}, alerts, now)
+    if not any(s["hours"] for s in out["sites"]):
+        raise RuntimeError("wave model returned no data for the dive sites")
+    return out
