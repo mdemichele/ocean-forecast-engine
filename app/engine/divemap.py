@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 
 from ..sources import coops, doh, nws, openmeteo
 from . import surf, tide
+from .breakdown import _t
 from .forecast import _iso, _r, _safe
 from .swellmap import PARTITIONS, _column
 
@@ -121,12 +122,12 @@ def best_window(hours: list[dict]) -> dict | None:
         return None
     best, run = [], []
     for h in hours:
-        joined = run and datetime.fromisoformat(h["time"]) - datetime.fromisoformat(run[-1]["time"]) == timedelta(hours=1)
+        joined = run and _t(h["time"]) - _t(run[-1]["time"]) == timedelta(hours=1)
         run = (run + [h] if joined else [h]) if ORDER.index(h["rating"]) == top else []
         if len(run) > len(best):
             best = run
     return {"rating": ORDER[top], "start": best[0]["time"],
-            "end": _iso(datetime.fromisoformat(best[-1]["time"]) + timedelta(hours=1))}
+            "end": _iso(_t(best[-1]["time"]) + timedelta(hours=1))}
 
 
 def outlook(sites: list[dict]) -> dict | None:
@@ -138,7 +139,7 @@ def outlook(sites: list[dict]) -> dict | None:
         for date in dates:
             found = [(s, s["best"][date]) for s in sites if (s["best"].get(date) or {}).get("rating") == rating]
             if found:
-                site, w = max(found, key=lambda f: datetime.fromisoformat(f[1]["end"]) - datetime.fromisoformat(f[1]["start"]))
+                site, w = max(found, key=lambda f: _t(f[1]["end"]) - _t(f[1]["start"]))
                 return {"date": date, "first_day": date == dates[0], "site": site["id"], **w, "sites": [s["id"] for s, _ in found]}
     return None
 
@@ -219,7 +220,7 @@ async def snapshot(site_id: str, when: datetime) -> dict | None:
         return None
     out = await _load(when, days=1, past_days=1)
     hours = next(s["hours"] for s in out["sites"] if s["id"] == site_id)
-    if not hours or abs(datetime.fromisoformat(hours[0]["time"]) - when) > timedelta(hours=1):
+    if not hours or abs(_t(hours[0]["time"]) - when) > timedelta(hours=1):
         return None
     keep = ("time", "rating", "reasons", "visibility", "surf_ft", "wind_kn", "rain_in", "tide_ft")
     return {k: hours[0][k] for k in keep}
