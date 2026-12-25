@@ -235,6 +235,19 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
 .dive-detail dt { color: var(--text-secondary); }
 .dive-detail dd { margin: 0; text-align: right; }
 
+/* Week at a glance */
+.outlook { margin: 0 0 12px; font-size: 16px; }
+.link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.week { margin: 14px 0 0; }
+.week th, .week td { padding: 3px; border: 0; text-align: center; }
+.week tbody th { position: sticky; left: 0; z-index: 1; padding-right: 8px; min-width: 92px; background: var(--surface-1); color: var(--text-primary); font-size: 13px; text-align: left; text-transform: none; letter-spacing: 0; white-space: normal; }
+.week thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-1); text-align: left; }
+.week-cell { display: grid; justify-items: center; width: 100%; min-width: 66px; padding: 5px 4px; border: 0; border-radius: 7px; font: inherit; font-size: 12px; line-height: 1.25; color: #191919; cursor: pointer; }
+.week-cell span { font-weight: 800; }
+.week-cell.good { background: var(--good); }
+.week-cell.fair { background: var(--warning); }
+.week-cell.no_go { background: var(--critical); color: #fff; }
+
 /* Reef water: blues only, so it can't be mistaken for a dive rating */
 .water-card { margin: 0; min-width: 0; }
 @media (min-width: 861px) {

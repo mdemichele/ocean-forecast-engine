@@ -64,6 +64,14 @@ def test_an_advisory_that_cannot_be_placed_still_counts(wkt):
     assert _day(sites["makena"], 0) == {"fair"} and _day(sites["olowalu"], 0) == {"fair"}
 
 
+def test_the_outlook_skips_sites_and_days_closed_by_an_advisory():
+    sea = [_sea(swell_wave=(0.3, 12.0, 90))] * len(divemap.SITES)
+    one = divemap.build(sea, [_air()] * N_WX, {}, [], NOW, _feed(_event()))["outlook"]
+    assert one["rating"] == "good" and "olowalu" not in one["sites"]
+    wide = divemap.build(sea, [_air()] * N_WX, {}, [], NOW, _feed(_event(None, isIslandWide=True)))["outlook"]
+    assert wide["sites"] == ["molokini"]
+
+
 def test_an_advisory_never_improves_a_rating():
     hour = {"date": "2026-12-23", "rating": "no_go", "reasons": ["Heavy surf"]}
     warned = divemap.site_advisories(divemap.SITES[0], _feed(_event(None, isIslandWide=True)))

@@ -50,6 +50,8 @@ list is at `/spots`.
 `/dives` rates eight dive and snorkel sites good, fair or no-go for each daylight hour of the next
 seven days, with the best window per day (`app/engine/divemap.py`, sites in `app/dive_sites.json`).
 
+* The line at the top names the next day worth diving: the first with a good window at any site, or a fair one if nothing is good all
+  week. The table under the map has each site's best window for each day.
 * The worst factor decides: breaking-wave size at the site, wind, and rain over the last 72 hours on the slopes
   above it. Low tide tightens the wave limit at shallow sites. Missing data can lower a rating,
   never raise it.
