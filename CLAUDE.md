@@ -44,8 +44,8 @@ and look for console errors. This needs network access to the data sources below
 - **`main` holds code only.** Forecast data goes to the `forecast-archive` branch, written by the
   archive job. Never merge that branch into `main` or rewrite its history: old forecasts
   can't be fetched again.
-- **This repo is private and the widget feed is public.** Publish only what `app/widget.py`
-  writes, never engine code.
+- **This repo is public.** Never commit keys, operator codes or personal data. The widget feed is
+  a separate repo that holds only what `app/widget.py` writes.
 - **Sources fail independently.** Losing wind, tides or a buoy must still give a forecast. Only
   the wave models are required.
 - **Saved formats have readers.** Raise `SCHEMA` in `archive.py` or `widget.py` when a field
