@@ -255,3 +255,13 @@ A phone widget can only read a public address without a login, so
 
 This is model guidance, not a safety product. Ocean conditions can change rapidly, so
 always check conditions in person and heed lifeguards and NWS warnings.
+
+## License
+
+The code is under the [MIT License](LICENSE). These bundled files keep their own terms:
+
+* `static/vendor/ol.js` and `ol.css`: OpenLayers, BSD-2-Clause (`static/vendor/ol-LICENSE.md`)
+* `static/geo/hawaii-coast.geojson`: from GSHHG, LGPL
+* `app/reef_water.json`: summarized from Hui O Ka Wai Ola data, CC BY 4.0
+
+Live forecast data comes from the sources listed above, each with its own terms of use.
