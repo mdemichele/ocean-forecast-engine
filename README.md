@@ -60,6 +60,22 @@ seven days, with the best window per day (`app/engine/divemap.py`, sites in `app
 * Most positions are from the state's
   [day-use mooring list](https://dlnr.hawaii.gov/dobor/?p=442). Kapalua, Black Rock and Ulua were placed by hand.
 
+### Reef water report card
+
+Below the map, and in each site's details: long-term murkiness, nitrate and phosphorus at the nearest beach
+sampled by the volunteers of [Hui O Ka Wai Ola](https://www.huiokawaiola.com). It never changes a dive rating.
+
+* The app reads `app/reef_water.json`, a small summary, and makes no request for it. New data comes out about every three
+  months. Download the latest `.tsv` from [hui-reports](https://github.com/brathfon/hui-reports/tree/main/reports/web-export-quarterly-reports),
+  then run `python scripts/build_reef_water.py <file>`.
+* Low, middle and high are thirds of the Maui beaches sampled in the last three years, by median. They are not state limits.
+* A trend needs six years of data and p < 0.01 on a seasonal Kendall test.
+* `water_station` in `app/dive_sites.json` picks the beach: the closest with steady sampling through this year. Black Rock's is about
+  a mile north, because the closer one stopped in 2018. Molokini has none.
+* 22 phosphorus results from April 2024 are dropped. Each is its nitrogen result times the ratio of the two atomic weights,
+  which looks like a lab spreadsheet error.
+* Data: Hui O Ka Wai Ola Water Quality Data, [doi:10.5281/zenodo.1173717](https://doi.org/10.5281/zenodo.1173717), CC BY 4.0.
+
 ## Data sources (all free, keyless)
 
 | What | Source | Notes |
@@ -69,6 +85,7 @@ seven days, with the best window per day (`app/engine/divemap.py`, sites in `app
 | Buoys | [NOAA NDBC realtime2](https://www.ndbc.noaa.gov/) | Bulk obs (`.txt`) + directional spectra (`.data_spec`, `.swdir`, `.swdir2`, `.swr1`, `.swr2`) |
 | Tides | [NOAA CO-OPS](https://api.tidesandcurrents.noaa.gov/api/prod/) | Harmonic high/low predictions, MLLW |
 | Alerts | [NWS API](https://www.weather.gov/documentation/services-web-api) | Active surf, wind, flood and marine alerts, for the dive map |
+| Reef water | [Hui O Ka Wai Ola](https://doi.org/10.5281/zenodo.1173717) | Beach sampling since 2016, CC BY 4.0. Bundled summary, updated by hand each quarter |
 | SST / currents | Open-Meteo Marine (best-match ocean model) | |
 
 ## How the engine works
@@ -140,7 +157,7 @@ The Hawaiian scale is taken as half the face height.
 | `GET /api/forecast/{spot_id}` | Hourly forecast (surf, swells, wind, tide, rating, power, SST), daily summary, tides, sun, buoy analysis, ensemble skill and verification |
 | `GET /api/swell-map` | 3-hourly swell trains and per-point arrows around Maui |
 | `GET /api/swell-map/heights` | Wave-height bands for each swell-map frame, as GeoJSON geometry (501 without RustGIS) |
-| `GET /api/dive-map` | Hourly ratings, reasons and best windows for Maui dive sites, plus active alerts |
+| `GET /api/dive-map` | Hourly ratings, reasons and best windows for Maui dive sites, long-term water sampling, plus active alerts |
 | `GET /api/buoy/{id}` | Latest buoy obs, MEM spectrum, partitions, 3-day history |
 | `GET /api/health` | Liveness |
 

@@ -32,6 +32,7 @@ and look for console errors. This needs network access to the data sources below
 | `app/engine/` (rest) | The math: ensemble, spectra, surf height, wind, tide, rating |
 | `app/spots.json` | The spot catalog. Fields are explained in the README |
 | `app/engine/divemap.py`, `app/dive_sites.json` | Dive map ratings and sites |
+| `scripts/build_reef_water.py`, `app/reef_water.json` | Reef water report card. The JSON is generated: rerun the script, don't edit it |
 | `app/archive.py`, `app/verify.py` | Daily snapshots, and scoring them against the buoys |
 | `app/widget.py` | Small feed for the phone widget |
 | `static/` | Front end. `static/vendor/ol.js` is generated: rebuild it from `ol-entry.js`, don't edit it |
@@ -60,6 +61,7 @@ and look for console errors. This needs network access to the data sources below
 - Swell map heights are raw model values. Spot pages use the buoy-corrected ensemble. They are
   not meant to match.
 - Dive ratings are a safety hint. Missing data must never make one better, and the worst factor decides.
+- Reef water levels are months old and compare beaches with each other. Keep them out of the dive ratings.
 - Don't change a spot's `gain` by feel. Use archived forecasts or observed surf, and say
   which in the PR.
 

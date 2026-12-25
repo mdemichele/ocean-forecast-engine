@@ -15,6 +15,9 @@ crater faces north, but Maui blocks north swell there, so its afternoon chop sho
 
 The limits below are starting guesses, not published standards. Tune them against real dives.
 Visibility is inferred from the same inputs. Nothing here measures it.
+
+Each site also carries long-term water sampling from the nearest beach (``reef_water.json``, built by
+``scripts/build_reef_water.py``). It is months old by design, so it never touches a rating.
 """
 from __future__ import annotations
 
@@ -31,6 +34,7 @@ from .swellmap import PARTITIONS, _column
 
 _DATA = json.loads((Path(__file__).parent.parent / "dive_sites.json").read_text())
 SITES, RAIN_AREAS = _DATA["sites"], _DATA["rain_areas"]
+WATER = json.loads((Path(__file__).parent.parent / "reef_water.json").read_text(encoding="utf-8"))
 
 TZ = ZoneInfo("Pacific/Honolulu")
 DAYS = 7
@@ -147,8 +151,10 @@ def build(marine: list[dict], weather: list[dict] | None, tides: dict[str, list[
         for h in hours:
             days.setdefault(h["date"], []).append(h)
         sites.append({**{k: site[k] for k in ("id", "name", "region", "lat", "lon", "access")},
-                      "hours": hours, "best": {d: best_window(hs) for d, hs in days.items()}})
-    return {"generated_at": _iso(now), "tz": str(TZ), "alerts": alerts, "sites": sites}
+                      "hours": hours, "best": {d: best_window(hs) for d, hs in days.items()},
+                      "water": WATER["sites"].get(site["id"])})
+    return {"generated_at": _iso(now), "tz": str(TZ), "alerts": alerts, "sites": sites,
+            "water_info": {k: v for k, v in WATER.items() if k != "sites"}}
 
 
 async def maui() -> dict:
