@@ -1,11 +1,13 @@
+import asyncio
 import json
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 
 from app.engine import divemap
-from app.sources import doh
+from app.sources import doh, http
 from tests.test_divemap import NOW, N_WX, _air, _sea
 
 # Three of the 13 advisories open on October 17, 2026, with staff names removed.
@@ -89,3 +91,20 @@ def test_unchecked_and_none_open_are_different():
     sea = [_sea(swell_wave=(0.3, 12.0, 90))] * len(divemap.SITES)
     assert divemap.build(sea, [_air()] * N_WX, {}, [], NOW, None)["advisories"] is None
     assert divemap.build(sea, [_air()] * N_WX, {}, [], NOW, [])["advisories"] == []
+
+
+def test_the_feed_is_asked_for_json(monkeypatch):
+    """The state's server sends a web page unless the request says it wants JSON."""
+    def server(request):
+        if request.headers["accept"] != "application/json":
+            return httpx.Response(200, html="<!doctype html><title>GetEvents Snapshot</title>")
+        return httpx.Response(200, json=REAL)
+
+    async def get():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(server)) as client:
+            monkeypatch.setattr(http, "_client", client)
+            return await doh.maui_advisories()
+
+    monkeypatch.setattr(http, "_cache", {})
+    monkeypatch.setattr(http, "_locks", {})
+    assert asyncio.run(get()) == []
