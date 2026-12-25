@@ -51,14 +51,18 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
   const at = new Map(sites.map((s) => [s.id, new Map(s.hours.map((h) => [h.time, h]))]));
   if (!times.includes(view.time)) view.time = times[0];
 
+  const { outlook } = view.data;
+  const names = Object.fromEntries(sites.map((s) => [s.id, s.name]));
   app.innerHTML = `
     <div class="map-head"><h1>Maui dive map</h1><div id="when" class="when" aria-live="polite"></div></div>
     <div id="alerts">${alertHTML()}${advisoryHTML()}</div>
+    ${outlookHTML()}
     <div class="map-layout dive-layout">
       <div>
         <div id="map" class="map" role="img" aria-label="Map of Maui dive sites marked good, fair or no-go. The list beside it has the same ratings as text."></div>
         <div class="timebar"><span class="muted" id="t0"></span><input id="time" type="range" min="0" aria-label="Time of day"><span class="muted" id="t1"></span></div>
         <div class="daybar">${dates.map((d) => `<button data-d="${d}">${dayF.format(new Date(times.find((t) => dateOf[t] === d)))}</button>`).join("")}</div>
+        ${weekHTML()}
       </div>
       <aside class="panel map-side">
         <h2>Dive sites</h2>
@@ -72,6 +76,30 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
       </aside>
       ${waterHTML()}
     </div>`;
+
+  // ---------- week at a glance ----------
+  function outlookHTML() {
+    if (!outlook) return `<p class="outlook"><b>Every site is no-go for the whole forecast.</b></p>`;
+    const o = outlook, day = tzFmt(tz, { weekday: "long", month: "short", day: "numeric" }).format(new Date(o.start)), n = o.sites.length;
+    const lead = o.rating === "good" ? `${n} ${n === 1 ? "site looks" : "sites look"} good` : `Nothing looks good this week. ${n} ${n === 1 ? "site is" : "sites are"} fair`;
+    return `<p class="outlook"><b>${lead} on ${day}.</b> ${n === 1 ? "Best time" : "Longest window"}: <button class="link" data-go="${o.site}" data-t="${o.start}">${esc(names[o.site])}, ${hour(o.start)} to ${hour(o.end)}</button>.${o.rating === "good" && !o.first_day ? " Nothing looks good before then." : ""}</p>`;
+  }
+  function weekHTML() {
+    const short = (t) => hour(t).replace(" ", "").toLowerCase();
+    const head = tzFmt(tz, { weekday: "short", day: "numeric" });
+    const cell = (s, d) => {
+      const b = s.best[d], hours = s.hours.filter((h) => h.date === d);
+      if (!hours.length) return `<td class="muted">No data</td>`;
+      const r = b ? RATINGS[b.rating] : RATINGS.no_go;
+      const text = !b ? "None" : new Date(b.end) - new Date(b.start) === hours.length * 3600e3 ? "All day" : `${short(b.start)}–${short(b.end)}`;
+      const said = `${s.name}, ${dayF.format(new Date(hours[0].time))}: ${b ? `${r.label.toLowerCase()} ${hour(b.start)} to ${hour(b.end)}` : "no-go all day"}`;
+      return `<td><button class="week-cell ${b ? b.rating : "no_go"}" data-go="${s.id}" data-t="${b ? b.start : hours[0].time}" aria-label="${esc(said)}"><span>${r.mark}</span>${text}</button></td>`;
+    };
+    return `<section class="panel week" aria-labelledby="week-h"><h2 id="week-h">Best time each day</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Site</th>${dates.map((d) => `<th scope="col">${head.format(new Date(times.find((t) => dateOf[t] === d)))}</th>`).join("")}</tr></thead>
+      <tbody>${sites.map((s) => `<tr><th scope="row">${esc(s.name)}</th>${dates.map((d) => cell(s, d)).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="note">Tap a time to see it on the map. ✓ good, ~ fair, ✕ no-go. Daylight hours only, and the last few days are the least certain.</p></section>`;
+  }
 
   // ---------- reef water report card ----------
   function monthYear(d) { return new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(d)); }
@@ -235,6 +263,11 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
     view.time = day.find((t) => hour(t) === hour(view.time)) || day[0];
     draw();
   });
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => {
+    view.time = b.dataset.t;
+    pick(b.dataset.go, true);
+    if (small) document.getElementById("map").scrollIntoView({ block: "center", behavior: "smooth" });
+  }));
   document.getElementById("sites").addEventListener("click", (e) => { const b = e.target.closest("[data-site]"); if (b) pick(b.dataset.site); });
   draw();
 }

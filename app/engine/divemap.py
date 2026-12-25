@@ -129,6 +129,20 @@ def best_window(hours: list[dict]) -> dict | None:
             "end": _iso(datetime.fromisoformat(best[-1]["time"]) + timedelta(hours=1))}
 
 
+def outlook(sites: list[dict]) -> dict | None:
+    """The next day worth diving: the first with a good window anywhere, or failing that the first with a fair one.
+
+    The longest window that day wins, and the site list order breaks ties. None if every site is no-go all week."""
+    dates = sorted({d for s in sites for d in s["best"]})
+    for rating in ORDER[:2]:
+        for date in dates:
+            found = [(s, s["best"][date]) for s in sites if (s["best"].get(date) or {}).get("rating") == rating]
+            if found:
+                site, w = max(found, key=lambda f: datetime.fromisoformat(f[1]["end"]) - datetime.fromisoformat(f[1]["start"]))
+                return {"date": date, "first_day": date == dates[0], "site": site["id"], **w, "sites": [s["id"] for s, _ in found]}
+    return None
+
+
 def _rain_totals(loc: dict) -> dict[datetime, float]:
     """Inches over the RAIN_HOURS up to each hour, skipping hours without a full record."""
     times, mm = openmeteo.parse_times(loc["hourly"]["time"]), loc["hourly"].get("precipitation") or []
@@ -194,7 +208,7 @@ def build(marine: list[dict], weather: list[dict] | None, tides: dict[str, list[
                       "advisories": warned, "water": WATER["sites"].get(site["id"])})
     return {"generated_at": _iso(now), "tz": str(TZ), "alerts": alerts, "sites": sites,
             "advisories": None if advisories is None else [{k: v for k, v in a.items() if k != "shape"} for a in advisories],
-            "water_info": {k: v for k, v in WATER.items() if k != "sites"}}
+            "water_info": {k: v for k, v in WATER.items() if k != "sites"}, "outlook": outlook(sites)}
 
 
 async def maui() -> dict:

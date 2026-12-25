@@ -119,3 +119,26 @@ def test_map_survives_losing_everything_but_waves(monkeypatch):
     out = asyncio.run(divemap.maui())
     assert out["alerts"] is None and out["advisories"] is None  # "not checked", which differs from "none"
     assert {h["rating"] for s in out["sites"] for h in s["hours"]} == {"fair"}
+
+
+def _site(name, **best):
+    def w(rating, start, end):
+        return {"rating": rating, "start": f"2026-12-22T{start}:00Z", "end": f"2026-12-22T{end}:00Z"}
+    return {"id": name, "best": {d: w(*b) if b else None for d, b in best.items()}}
+
+
+def test_outlook_takes_the_first_good_day_and_its_longest_window():
+    o = divemap.outlook([_site("a", d1=("fair", 10, 20), d2=("good", 10, 12)), _site("b", d1=None, d2=("good", 10, 15)), _site("c", d3=("good", 10, 20))])
+    assert (o["date"], o["site"], o["rating"], o["sites"], o["first_day"]) == ("d2", "b", "good", ["a", "b"], False)
+
+
+def test_outlook_falls_back_to_fair_then_to_nothing():
+    o = divemap.outlook([_site("a", d1=None, d2=("fair", 10, 12))])
+    assert (o["date"], o["rating"]) == ("d2", "fair")
+    assert divemap.outlook([_site("a", d1=None), _site("b", d1=None)]) is None
+    assert divemap.outlook([_site("a")]) is None
+
+
+def test_outlook_never_points_at_a_closed_site():
+    sites = divemap.build([_sea(swell_wave=(2.5, 15.0, 330))] * len(divemap.SITES), [_air()] * N_WX, {}, [], NOW)
+    assert sites["outlook"]["rating"] == "good" and "honolua-bay" not in sites["outlook"]["sites"]
