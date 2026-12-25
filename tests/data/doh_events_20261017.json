@@ -1,0 +1,100 @@
+{
+ "page": 0,
+ "totalResultsCount": 3,
+ "list": [
+  {
+   "id": 2172,
+   "type": "Brown Water Advisory",
+   "isStatewide": false,
+   "isIslandWide": false,
+   "hasBwa": false,
+   "postedDate": "2026-10-16T19:01:20.1630000",
+   "postedDateHst": "10-16-2026",
+   "title": "Brown Water Advisory at Waimea Bay Beach Park, O‘ahu",
+   "cause": "Heavy rain",
+   "status": "Open",
+   "island": {
+    "name": "O‘ahu",
+    "cleanName": "Oahu"
+   },
+   "locations": [
+    {
+     "geometry": "POLYGON ((-158.06868163504603 21.637796712011252, -158.06779114165352 21.637996168111925, -158.06635347762108 21.638155732793141, -158.06564537443583 21.638225542286261, -158.06444374480142 21.639103144461004, -158.06346742071622 21.640708743726535, -158.0630168096 21.641735918987159, -158.06298462309812 21.642414050106158, -158.06357470907983 21.642753114471837, -158.06444374480142 21.643082205594528, -158.06501237311224 21.64341129596718, -158.06772676863176 21.644398562584882, -158.07124582686012 21.639462161995358, -158.06868163504603 21.637796712011252))",
+     "locationType": "AA",
+     "centroid": "POINT (-158.06694852432642 21.640871452096789)"
+    }
+   ]
+  },
+  {
+   "id": 2168,
+   "type": "Beach Advisory",
+   "isStatewide": false,
+   "isIslandWide": false,
+   "hasBwa": true,
+   "postedDate": "2026-10-16T00:26:23.2500000",
+   "postedDateHst": "10-16-2026",
+   "title": "Bacteria Threshold Exceedance Advisory at Waimea Bay Shoreline, O‘ahu",
+   "cause": "Unknown",
+   "status": "Open",
+   "island": {
+    "name": "O‘ahu",
+    "cleanName": "Oahu"
+   },
+   "locations": [
+    {
+     "geometry": "POINT (-158.063667 21.639736)",
+     "locationType": "SP",
+     "centroid": null
+    },
+    {
+     "geometry": "POINT (-158.062657 21.642081999999991)",
+     "locationType": "AS",
+     "centroid": "POINT (-158.062657 21.642081999999991)"
+    },
+    {
+     "geometry": "POINT (-158.063156 21.641099999999987)",
+     "locationType": "AS",
+     "centroid": "POINT (-158.063156 21.641099999999987)"
+    },
+    {
+     "geometry": "POINT (-158.063006 21.640097999999995)",
+     "locationType": "AS",
+     "centroid": "POINT (-158.063006 21.640097999999995)"
+    },
+    {
+     "geometry": "POINT (-158.063327 21.63966899999998)",
+     "locationType": "AS",
+     "centroid": "POINT (-158.063327 21.63966899999998)"
+    },
+    {
+     "geometry": "POINT (-158.063628 21.639373999999997)",
+     "locationType": "AS",
+     "centroid": "POINT (-158.063628 21.639373999999997)"
+    }
+   ]
+  },
+  {
+   "id": 2167,
+   "type": "Brown Water Advisory",
+   "isStatewide": false,
+   "isIslandWide": false,
+   "hasBwa": false,
+   "postedDate": "2026-10-14T20:57:00.2630000",
+   "postedDateHst": "10-14-2026",
+   "title": "Brown Water Advisory at Koloa Landing, Kaua‘i",
+   "cause": "Active stream flow from Waikomo Stream",
+   "status": "Open",
+   "island": {
+    "name": "Kaua‘i",
+    "cleanName": "Kauai"
+   },
+   "locations": [
+    {
+     "geometry": "POLYGON ((-159.46865258372839 21.878973860106484, -159.46890471137291 21.878953947963531, -159.46918366111282 21.878396406825075, -159.46860430396208 21.878082788976712, -159.46804104007578 21.87811763543845, -159.46778891242221 21.878217196710651, -159.46784792101951 21.878530814262749, -159.46818051494122 21.878779716591851, -159.4684648290966 21.878973860106484, -159.46865258372839 21.878973860106484))",
+     "locationType": "AA",
+     "centroid": "POINT (-159.46848671058228 21.878501392482967)"
+    }
+   ]
+  }
+ ]
+}
