@@ -5,7 +5,7 @@ import pytest
 
 from app.engine import divemap
 from app.engine.swellmap import PARTITIONS
-from app.sources import coops, nws, openmeteo
+from app.sources import coops, doh, nws, openmeteo
 
 NOW = datetime(2026, 12, 22, 17, 20, tzinfo=timezone.utc)  # 7:20 am in Hawaii
 N_WX = len(divemap.SITES) + len(divemap.RAIN_AREAS)
@@ -114,8 +114,8 @@ def test_map_survives_losing_everything_but_waves(monkeypatch):
     async def down(*a, **k):
         raise RuntimeError("down")
     monkeypatch.setattr(openmeteo, "marine_points", sea)
-    for mod, name in ((openmeteo, "weather_points"), (coops, "predictions"), (nws, "maui_alerts")):
+    for mod, name in ((openmeteo, "weather_points"), (coops, "predictions"), (nws, "maui_alerts"), (doh, "maui_advisories")):
         monkeypatch.setattr(mod, name, down)
     out = asyncio.run(divemap.maui())
-    assert out["alerts"] is None  # "not checked", which differs from "none"
+    assert out["alerts"] is None and out["advisories"] is None  # "not checked", which differs from "none"
     assert {h["rating"] for s in out["sites"] for h in s["hours"]} == {"fair"}

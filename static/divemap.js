@@ -41,7 +41,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
   }
   if (token !== view.token) return;
 
-  const { sites, alerts, tz, water_info: info } = view.data;
+  const { sites, alerts, advisories, tz, water_info: info } = view.data;
   const dayF = tzFmt(tz, { weekday: "short", month: "short", day: "numeric" });
   const hourF = tzFmt(tz, { hour: "numeric" });
   const hour = (t) => hourF.format(new Date(t));
@@ -53,7 +53,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
 
   app.innerHTML = `
     <div class="map-head"><h1>Maui dive map</h1><div id="when" class="when" aria-live="polite"></div></div>
-    <div id="alerts">${alertHTML()}</div>
+    <div id="alerts">${alertHTML()}${advisoryHTML()}</div>
     <div class="map-layout dive-layout">
       <div>
         <div id="map" class="map" role="img" aria-label="Map of Maui dive sites marked good, fair or no-go. The list beside it has the same ratings as text."></div>
@@ -66,7 +66,8 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
         <p class="note">A forecast guide, not a safety call. The limits are estimates that nobody has checked against real dives yet.
         Currents and boat traffic aren't included, and wind can be stronger than forecast near Māʻalaea and Molokini.
         Visibility is a guess from waves, wind and rain. Look before you get in, and never dive alone.</p>
-        <p class="note">Check <a href="https://health.hawaii.gov/cwb/">brown water advisories</a> and
+        <p class="note">An open state water advisory makes the sites it covers no-go today and no better than fair after that.
+        Stay out of brown water even without one. Check the <a href="https://health.hawaii.gov/cwb/">Clean Water Branch</a> and
         <a href="https://www.weather.gov/hfo/">NWS Honolulu</a>.</p>
       </aside>
       ${waterHTML()}
@@ -111,6 +112,16 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
     if (alerts === null) return `<p class="alert">Couldn't check for weather alerts. Look at <a href="https://www.weather.gov/hfo/">NWS Honolulu</a> before you go.</p>`;
     const endF = tzFmt(tz, { weekday: "short", hour: "numeric" });
     return alerts.map((a) => `<p class="alert"><b>${esc(a.event)}</b>${a.ends ? ` until ${endF.format(new Date(a.ends))}` : ""}. <span class="muted">${esc(a.area)}.</span> The site ratings don't include this alert.</p>`).join("");
+  }
+
+  function advisoryHTML() {
+    if (advisories === null) return `<p class="alert">Couldn't check the state's water advisories, so the ratings don't include them. Look at the <a href="https://health.hawaii.gov/cwb/">Clean Water Branch</a> before you go.</p>`;
+    return advisories.map((a) => {
+      const hit = sites.filter((s) => s.advisories.some((x) => x.id === a.id && x.rated)).map((s) => s.name);
+      const covers = a.scope === "all" ? "Every shoreline site is no-go today." : a.scope === "unknown" ? "We can't tell which sites it covers, so check the map in the link."
+        : hit.length ? `Covers ${hit.join(", ")}, no-go today.` : "Not near any site on this map.";
+      return `<p class="alert"><b><a href="${esc(a.url)}">${esc(a.title)}</a></b>${a.posted ? `, posted ${esc(a.posted.replaceAll("-", "/"))}` : ""}. ${esc(covers)}</p>`;
+    }).join("");
   }
 
   // ---------- map ----------
@@ -179,6 +190,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
       ["Tide", h.tide_ft == null ? "Not available" : `${fmt(h.tide_ft, 1)} ft, ${h.tide_trend}`],
       ...(s.id === "molokini" ? [] : [["Rain, last 3 days", h.rain_in == null ? "Not available" : `${fmt(h.rain_in, 1)} in`]]),
       ["Visibility (a guess)", VIS[h.visibility] || "Unknown"],
+      ...s.advisories.map((a) => [a.rated ? "State advisory" : "Island-wide advisory (not counted here)", `<a href="${esc(a.url)}">${esc(a.title)}</a>`]),
       ["Access", s.access[0].toUpperCase() + s.access.slice(1)],
     ];
     return `<div class="dive-detail">

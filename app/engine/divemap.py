@@ -8,6 +8,8 @@ make up for surf. Missing data can only lower a rating, never raise it.
 * Wind: speed at the site, for chop and drift.
 * Rain: the last 72 hours on the slopes that drain to the site. Hawaii's Department of Health
   says to stay out of brown water for 48 to 72 hours after heavy rain.
+* State water advisories: an open one covering the site makes today no-go. Nobody knows when it will lift,
+  so later days are held at fair or worse.
 * Tide: only matters at shallow sites, where low water leaves less room over the reef.
 
 Swell windows follow each site's line of sight to open ocean past the neighboring land. Molokini's
@@ -27,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from ..sources import coops, nws, openmeteo
+from ..sources import coops, doh, nws, openmeteo
 from . import surf, tide
 from .forecast import _iso, _r, _safe
 from .swellmap import PARTITIONS, _column
@@ -45,6 +47,8 @@ SURF_FT = (3.0, 5.0)       # at or under the first is good, over the second is n
 SURF_FT_LOW_TIDE = (2.0, 4.0)  # shallow sites at low tide
 WIND_KN = (10, 17)
 RAIN_IN = (0.25, 1.0)
+
+ADVISORY_KM = 1.0          # the state maps a strip of shoreline, and sites sit a little offshore
 
 ORDER = ("good", "fair", "no_go")
 
@@ -78,6 +82,38 @@ def rate(surf_ft: float, wind_kn: float | None, rain_in: float | None, low_and_s
     return {"rating": ORDER[found[0][0] if found else 0], "reasons": [t for _, t in found], "visibility": vis}
 
 
+def site_advisories(site: dict, advisories: list[dict] | None) -> list[dict]:
+    """Advisories for one site. ``rated`` is False where it is shown but doesn't count."""
+    out = []
+    for a in advisories or []:
+        if a["scope"] == "area" and doh.distance_km(a["shape"], site["lat"], site["lon"]) > ADVISORY_KM:
+            continue
+        # Molokini has no streams, so an island-wide advisory about runoff is only a note there.
+        rated = a["scope"] == "area" or bool(site.get("rain_area"))
+        out.append({**{k: a[k] for k in ("id", "type", "title", "posted", "url", "scope")}, "rated": rated})
+    return out
+
+
+def apply_advisories(hour: dict, advisories: list[dict], today: str) -> dict:
+    """Lower an hour's rating for the advisories that count. Never raises one."""
+    counted = [a for a in advisories if a["rated"]]
+    if not counted:
+        return hour
+    placed = [a for a in counted if a["scope"] != "unknown"]
+    if placed and hour["date"] == today:
+        level, reason = 2, f"State water advisory: {placed[0]['type']}"
+    elif placed:
+        level, reason = 1, f"State water advisory open now ({placed[0]['type']}), so check before you go"
+    else:
+        level, reason = 1, "A state water advisory on Maui may cover this site"
+    old = ORDER.index(hour["rating"])
+    reasons = [reason, *hour["reasons"]] if level >= old else [*hour["reasons"], reason]
+    vis = hour.get("visibility")
+    if any("Brown Water" in a["type"] for a in counted):
+        vis = "murky" if level == 2 else None  # rain and waves alone could still say "clear"
+    return {**hour, "rating": ORDER[max(level, old)], "reasons": reasons, "visibility": vis}
+
+
 def best_window(hours: list[dict]) -> dict | None:
     """The longest run at the day's best rating; the earliest one on a tie. None if all no-go."""
     top = min((ORDER.index(h["rating"]) for h in hours), default=2)
@@ -105,8 +141,9 @@ def _rain_totals(loc: dict) -> dict[datetime, float]:
 
 
 def build(marine: list[dict], weather: list[dict] | None, tides: dict[str, list[dict]],
-          alerts: list[dict] | None, now: datetime) -> dict:
-    """``weather`` covers the sites in order, then the rain areas. ``alerts`` None means unchecked."""
+          alerts: list[dict] | None, now: datetime, advisories: list[dict] | None = None) -> dict:
+    """``weather`` covers the sites in order, then the rain areas. ``alerts`` or ``advisories`` None means unchecked."""
+    today = now.astimezone(TZ).date().isoformat()
     start = now.replace(minute=0, second=0, microsecond=0)
     rain = {}
     if weather:
@@ -147,27 +184,31 @@ def build(marine: list[dict], weather: list[dict] | None, tides: dict[str, list[
                 "rain_in": _r(rain_in) if site.get("rain_area") else None,
                 "tide_ft": _r(td["ft"], 1) if td else None, "tide_trend": td["trend"] if td else None,
             })
+        warned = site_advisories(site, advisories)
+        hours = [apply_advisories(h, warned, today) for h in hours]
         days: dict[str, list[dict]] = {}
         for h in hours:
             days.setdefault(h["date"], []).append(h)
         sites.append({**{k: site[k] for k in ("id", "name", "region", "lat", "lon", "access")},
                       "hours": hours, "best": {d: best_window(hs) for d, hs in days.items()},
-                      "water": WATER["sites"].get(site["id"])})
+                      "advisories": warned, "water": WATER["sites"].get(site["id"])})
     return {"generated_at": _iso(now), "tz": str(TZ), "alerts": alerts, "sites": sites,
+            "advisories": None if advisories is None else [{k: v for k, v in a.items() if k != "shape"} for a in advisories],
             "water_info": {k: v for k, v in WATER.items() if k != "sites"}}
 
 
 async def maui() -> dict:
     now = datetime.now(timezone.utc)
     stations = sorted({s["tide_station"] for s in SITES})
-    marine, weather, alerts, *preds = await asyncio.gather(
+    marine, weather, alerts, advisories, *preds = await asyncio.gather(
         openmeteo.marine_points([(s["model_lat"], s["model_lon"]) for s in SITES], DAYS),
         _safe(openmeteo.weather_points([(s["lat"], s["lon"]) for s in SITES] + [tuple(p) for p in RAIN_AREAS.values()],
                                        RAIN_HOURS // 24, DAYS), "dive map weather"),
         _safe(nws.maui_alerts(), "NWS alerts"),
+        _safe(doh.maui_advisories(), "state water advisories"),
         *(_safe(coops.predictions(s, now, DAYS + 1), f"tides {s}") for s in stations),
     )
-    out = build(marine, weather, {s: p["hilo"] for s, p in zip(stations, preds) if p}, alerts, now)
+    out = build(marine, weather, {s: p["hilo"] for s, p in zip(stations, preds) if p}, alerts, now, advisories)
     if not any(s["hours"] for s in out["sites"]):
         raise RuntimeError("wave model returned no data for the dive sites")
     return out

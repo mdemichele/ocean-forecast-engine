@@ -31,7 +31,7 @@ and look for console errors. This needs network access to the data sources below
 | `app/engine/forecast.py` | Assembles a spot forecast from everything else. Start here |
 | `app/engine/` (rest) | The math: ensemble, spectra, surf height, wind, tide, rating |
 | `app/spots.json` | The spot catalog. Fields are explained in the README |
-| `app/engine/divemap.py`, `app/dive_sites.json` | Dive map ratings and sites |
+| `app/engine/divemap.py`, `app/dive_sites.json` | Dive map ratings and sites. Water advisories come from `app/sources/doh.py` |
 | `scripts/build_reef_water.py`, `app/reef_water.json` | Reef water report card. The JSON is generated: rerun the script, don't edit it |
 | `app/archive.py`, `app/verify.py` | Daily snapshots, and scoring them against the buoys |
 | `app/widget.py` | Small feed for the phone widget |

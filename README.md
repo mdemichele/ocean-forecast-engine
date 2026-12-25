@@ -56,6 +56,11 @@ seven days, with the best window per day (`app/engine/divemap.py`, sites in `app
 * The limits are starting guesses, not published standards, and so are each site's `facing` and
   `window`. Tune them against real dives, and say in the PR what you compared.
 * Visibility is inferred, not measured. Currents are not covered.
+* Open water advisories from the state Department of Health (`app/sources/doh.py`) make the sites they cover no-go today, and
+  no better than fair on later days. A site is covered if it is within 1 km of the mapped area. An advisory that can't be placed holds
+  every shoreline site at fair. Island-wide ones are only a note at Molokini, which has no streams.
+* The advisory feed is the one behind the department's own map and isn't documented. If it fails or changes, the page says it
+  couldn't check. Its certificate has expired before (October 2026). Don't turn off certificate checks to get around that.
 * Active National Weather Service alerts show as a banner. They do not change the ratings.
 * Most positions are from the state's
   [day-use mooring list](https://dlnr.hawaii.gov/dobor/?p=442). Kapalua, Black Rock and Ulua were placed by hand.
@@ -85,6 +90,7 @@ sampled by the volunteers of [Hui O Ka Wai Ola](https://www.huiokawaiola.com). I
 | Buoys | [NOAA NDBC realtime2](https://www.ndbc.noaa.gov/) | Bulk obs (`.txt`) + directional spectra (`.data_spec`, `.swdir`, `.swdir2`, `.swr1`, `.swr2`) |
 | Tides | [NOAA CO-OPS](https://api.tidesandcurrents.noaa.gov/api/prod/) | Harmonic high/low predictions, MLLW |
 | Alerts | [NWS API](https://www.weather.gov/documentation/services-web-api) | Active surf, wind, flood and marine alerts, for the dive map |
+| Water advisories | [Hawaii DOH Clean Water Branch](https://eha-cloud.doh.hawaii.gov/cwb/) | Open brown water, bacteria and sewage advisories, for the dive map |
 | Reef water | [Hui O Ka Wai Ola](https://doi.org/10.5281/zenodo.1173717) | Beach sampling since 2016, CC BY 4.0. Bundled summary, updated by hand each quarter |
 | SST / currents | Open-Meteo Marine (best-match ocean model) | |
 
