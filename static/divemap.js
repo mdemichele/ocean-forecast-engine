@@ -41,7 +41,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
   }
   if (token !== view.token) return;
 
-  const { sites, alerts, advisories, tz, water_info: info } = view.data;
+  const { sites, alerts, advisories, reports, tz, water_info: info } = view.data;
   const dayF = tzFmt(tz, { weekday: "short", month: "short", day: "numeric" });
   const hourF = tzFmt(tz, { hour: "numeric" });
   const hour = (t) => hourF.format(new Date(t));
@@ -67,6 +67,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
       <aside class="panel map-side">
         <h2>Dive sites</h2>
         <div id="sites"></div>
+        <p class="note">Boat reports are from the <a href="/log" data-link>dive log</a>. They show for two days and don't change the ratings.</p>
         <p class="note">A forecast guide, not a safety call. The limits are estimates that nobody has checked against real dives yet.
         Currents and boat traffic aren't included, and wind can be stronger than forecast near Māʻalaea and Molokini.
         Visibility is a guess from waves, wind and rain. Look before you get in, and never dive alone.</p>
@@ -209,6 +210,14 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
     if (!b) return "No good time this day";
     return `${b.rating === "good" ? "Good" : "Best, but only fair"} ${hour(b.start)} to ${hour(b.end)}`;
   }
+  const REPORT_WORDS = { current: { none: "no current", mild: "mild current", strong: "strong current" }, surge: { none: "no surge", some: "some surge", heavy: "heavy surge" } };
+  function reportHTML(s) {
+    const r = reports?.[s.id];
+    if (!r) return "";
+    const whenF = tzFmt(tz, { weekday: "short", hour: "numeric", minute: "2-digit" });
+    const bits = [r.visibility_ft == null ? null : `${r.visibility_ft} ft visibility`, REPORT_WORDS.current[r.current], REPORT_WORDS.surge[r.surge]].filter(Boolean).join(", ");
+    return `<span class="boat-report"><b>Boat report, ${whenF.format(new Date(r.dived_at))}:</b> ${RATINGS[r.call].label.toLowerCase()}, ${bits}. ${esc(r.operator)}</span>`;
+  }
   function detail(s, h) {
     const day = s.hours.filter((x) => x.date === h.date);
     const facts = [
@@ -233,7 +242,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
       return `<div class="dive-row" id="row-${s.id}">
         <button data-site="${s.id}" aria-expanded="${on}"><span><b>${s.name}</b>${badge(h.rating)}</span>
         <span class="muted">${h.reasons.length ? h.reasons.join(". ") : "Small surf, light wind, little rain"}.</span>
-        <span class="muted">${bestText(s, h.date)}</span></button>${on ? detail(s, h) : ""}</div>`;
+        <span class="muted">${bestText(s, h.date)}</span>${reportHTML(s)}</button>${on ? detail(s, h) : ""}</div>`;
     }).join("");
   }
 

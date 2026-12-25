@@ -96,13 +96,14 @@ async def marine_ensemble(lat: float, lon: float, past_days: int = 3, forecast_d
     }
 
 
-async def marine_points(points: list[tuple[float, float]], forecast_days: int) -> list[dict]:
+async def marine_points(points: list[tuple[float, float]], forecast_days: int, past_days: int = 0) -> list[dict]:
     """One wave model at many points in a single request (columns have no model suffix)."""
     params = {
         "latitude": ",".join(str(lat) for lat, _ in points),
         "longitude": ",".join(str(lon) for _, lon in points),
         "hourly": ",".join(v for v in WAVE_VARS if not v.startswith("wave_")),
         "models": MAP_MODEL,
+        "past_days": past_days,
         "forecast_days": forecast_days,
         "timezone": "GMT",
         "cell_selection": "sea",

@@ -83,6 +83,26 @@ sampled by the volunteers of [Hui O Ka Wai Ola](https://www.huiokawaiola.com). I
   which looks like a lab spreadsheet error.
 * Data: Hui O Ka Wai Ola Water Quality Data, [doi:10.5281/zenodo.1173717](https://doi.org/10.5281/zenodo.1173717), CC BY 4.0.
 
+## Dive log (beta)
+
+This is a trial. Don't build more on it until boat operators are using it: `python -m app.divelog list` shows how many reports each has sent.
+
+`/log` lets boat operators record what a dive was really like: their overall call, visibility, current, surge, water
+temperature and notes (`app/divelog.py`). The newest report at each site shows on the dive map for two days.
+
+```bash
+python -m app.divelog add "Aloha Dive Co"      # prints their code once
+python -m app.divelog list
+python -m app.divelog revoke "Aloha Dive Co"   # keeps their past reports
+```
+
+* Anyone who can open the app can read reports. Adding one takes an operator's code, and operators can delete only their own.
+* Each report stores what the app says for that site and time, if it's sent within a day of the dive. `/log` shows how often the
+  two match, and `/api/dive-log.csv` has everything. Use that to tune the limits in `divemap.py`. Reports never change a rating themselves.
+* Reports are saved on the phone first and sent when there's a signal. The page has to be opened before losing it.
+* Everything is in one SQLite file, `data/dive_log.sqlite3`, which git ignores. Set `DIVE_LOG_DB` to move it, and back it up.
+  Use HTTPS if other people can reach the app, because codes are sent with each report.
+
 ## Data sources (all free, keyless)
 
 | What | Source | Notes |
@@ -166,6 +186,8 @@ The Hawaiian scale is taken as half the face height.
 | `GET /api/swell-map` | 3-hourly swell trains and per-point arrows around Maui |
 | `GET /api/swell-map/heights` | Wave-height bands for each swell-map frame, as GeoJSON geometry (501 without RustGIS) |
 | `GET /api/dive-map` | Hourly ratings, reasons and best windows for Maui dive sites, long-term water sampling, plus active alerts |
+| `GET /api/dive-log`, `GET /api/dive-log.csv` | Dive reports, and how the app's ratings compare |
+| `POST /api/dive-log`, `DELETE /api/dive-log/{id}` | Add or delete a report. Needs an `X-Operator-Code` header |
 | `GET /api/buoy/{id}` | Latest buoy obs, MEM spectrum, partitions, 3-day history |
 | `GET /api/health` | Liveness |
 

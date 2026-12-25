@@ -105,7 +105,7 @@ def test_alerts_keep_maui_ocean_events_that_are_still_active():
 
 
 def test_map_survives_losing_everything_but_waves(monkeypatch):
-    async def sea(points, days):
+    async def sea(points, days, past_days=0):
         now = datetime.now(timezone.utc)
         s = _sea(swell_wave=(0.3, 12.0, 330))
         s["hourly"]["time"] = _stamps(now.replace(hour=0, minute=0, second=0, microsecond=0), 48)
