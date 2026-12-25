@@ -227,9 +227,9 @@ starts that record.
 * From the app: `GET /api/widget/{spot_id}`
 * As a file: `python -m app.widget hookipa --out /tmp/feed`
 
-A phone widget can only read a public address without a login, so
-`.github/workflows/widget-feed.yml` can publish the files to a separate public repo every
-3 hours. It does nothing until you set it up:
+A phone widget needs an address it can read without a login, so
+`.github/workflows/widget-feed.yml` can publish the files to a public repo every 3 hours. It is
+separate from this one to keep generated data out of the code. It does nothing until you set it up:
 
 1. Create a public repo with a README (for example `surf-feed`). It holds only the feed.
 2. Make a key pair (`ssh-keygen -t ed25519 -f feed_key -N ""`). Add `feed_key.pub` to that repo

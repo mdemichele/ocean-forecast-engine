@@ -1,6 +1,6 @@
 name: publish widget feed
-# Writes the small per-spot widget feed to a separate public repo, because a phone widget
-# cannot read this private one. Skipped until the WIDGET_REPO and WIDGET_SPOTS variables
+# Writes the small per-spot widget feed to a separate public repo, to keep generated
+# data out of this one. Skipped until the WIDGET_REPO and WIDGET_SPOTS variables
 # are set. See "Phone widget feed" in the README.
 on:
   schedule:
