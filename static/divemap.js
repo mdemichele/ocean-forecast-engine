@@ -8,6 +8,14 @@ const RATINGS = {
   no_go: { label: "No-go", mark: "✕", color: "--critical" },
 };
 const VIS = { clear: "Probably clear", mixed: "Probably mixed", murky: "Probably murky" };
+// Long-term water sampling. Blues, not the rating colors, so it can't be read as good or no-go today.
+const WATER = {
+  murkiness: { label: "Murkiness", unit: "NTU", digits: 1 },
+  nitrate: { label: "Nitrate", unit: "µg/L", digits: 0 },
+  phosphorus: { label: "Phosphorus", unit: "µg/L", digits: 1 },
+};
+const LEVELS = { low: "Low", typical: "Middle", high: "High" };
+const TRENDS = { rising: "Rising over the years", falling: "Falling over the years", none: "No clear trend" };
 const view = { map: null, token: 0, time: null, site: null, data: null, loaded: 0 };
 
 export function disposeDiveMap() {
@@ -33,7 +41,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
   }
   if (token !== view.token) return;
 
-  const { sites, alerts, tz } = view.data;
+  const { sites, alerts, tz, water_info: info } = view.data;
   const dayF = tzFmt(tz, { weekday: "short", month: "short", day: "numeric" });
   const hourF = tzFmt(tz, { hour: "numeric" });
   const hour = (t) => hourF.format(new Date(t));
@@ -46,7 +54,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
   app.innerHTML = `
     <div class="map-head"><h1>Maui dive map</h1><div id="when" class="when" aria-live="polite"></div></div>
     <div id="alerts">${alertHTML()}</div>
-    <div class="map-layout">
+    <div class="map-layout dive-layout">
       <div>
         <div id="map" class="map" role="img" aria-label="Map of Maui dive sites marked good, fair or no-go. The list beside it has the same ratings as text."></div>
         <div class="timebar"><span class="muted" id="t0"></span><input id="time" type="range" min="0" aria-label="Time of day"><span class="muted" id="t1"></span></div>
@@ -61,7 +69,43 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
         <p class="note">Check <a href="https://health.hawaii.gov/cwb/">brown water advisories</a> and
         <a href="https://www.weather.gov/hfo/">NWS Honolulu</a>.</p>
       </aside>
+      ${waterHTML()}
     </div>`;
+
+  // ---------- reef water report card ----------
+  function monthYear(d) { return new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(d)); }
+  function levelTag(m) { return m.level ? `<span class="water-level ${m.level}">${LEVELS[m.level]}</span>` : `<span class="muted">Not enough samples</span>`; }
+  function waterHTML() {
+    const rows = sites.map((s) => `<tr><th scope="row">${esc(s.name)}</th>${s.water
+      ? Object.keys(WATER).map((k) => `<td>${levelTag(s.water.measures[k])}</td>`).join("")
+      : `<td colspan="3" class="muted">Not sampled</td>`}</tr>`).join("");
+    return `<section class="panel water-card" aria-labelledby="water-h">
+      <h2 id="water-h">Reef water report card</h2>
+      <p>How the water at the nearest sampled beach compares with ${info.beaches_compared} Maui beaches since ${monthYear(info.since)}. Low is better for all three.</p>
+      <div class="table-wrap"><table><thead><tr><th scope="col">Site</th>${Object.values(WATER).map((w) => `<th scope="col">${w.label}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+      <ul class="note">
+        <li>Murky water often means mud or sand, which blocks light and can smother coral. Nitrate and phosphorus feed the seaweed that competes with coral. Fresh groundwater carries some of both naturally.</li>
+        <li>This is not a swimming safety check. It doesn't cover bacteria, the last samples are from ${monthYear(info.last)}, and it doesn't change the ratings above.</li>
+        <li>Volunteers sample knee-deep at the beach, so water over the reef can be different. High means high for Maui, not that it breaks a state limit.</li>
+        <li>${info.phosphorus_results_left_out} phosphorus results from April 2024 are left out because they look like a lab calculation error.</li>
+        <li>Data: <a href="https://doi.org/10.5281/zenodo.1173717">Hui O Ka Wai Ola</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, summarized here.</li>
+      </ul></section>`;
+  }
+  function waterDetail(s) {
+    if (!s.water) return `<div class="water-detail"><h3>Water over the years</h3><p class="muted">No beach near this site is sampled.</p></div>`;
+    const w = s.water, first = +w.first.slice(0, 4), last = +w.last.slice(0, 4);
+    const span = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    return `<div class="water-detail"><h3>Water over the years</h3>
+      <p class="muted">Sampled at ${esc(w.beach)}, ${fmt(w.km * 0.621371, 1)} mi away.</p>
+      ${Object.entries(WATER).map(([k, d]) => {
+        const m = w.measures[k], top = Math.max(...Object.values(m.years));
+        const said = span.map((y) => `${y}: ${m.years[y] == null ? "no value" : fmt(m.years[y], d.digits)}`).join(", ");
+        return `<div class="water-row"><div><b>${d.label}</b> ${levelTag(m)}</div>
+          <div class="water-bars" role="img" aria-label="${d.label} by year in ${d.unit}. ${said}">${span.map((y) => m.years[y] == null ? `<i class="gap" title="${y}: not enough samples"></i>` : `<i style="height:${Math.max(6, 100 * m.years[y] / top)}%" title="${y}: ${fmt(m.years[y], d.digits)} ${d.unit}"></i>`).join("")}</div>
+          <div class="water-years" aria-hidden="true"><span>${first}</span><span>${last}</span></div>
+          <span class="muted">${m.value == null ? "" : `Typically ${fmt(m.value, d.digits)} ${d.unit} lately. `}${m.trend ? TRENDS[m.trend] : "Too few years for a trend"}.</span></div>`;
+      }).join("")}</div>`;
+  }
 
   function alertHTML() {
     if (alerts === null) return `<p class="alert">Couldn't check for weather alerts. Look at <a href="https://www.weather.gov/hfo/">NWS Honolulu</a> before you go.</p>`;
@@ -139,7 +183,7 @@ export async function renderDiveMap(app, { getJSON, compass, fmt, tzFmt, esc }) 
     ];
     return `<div class="dive-detail">
       <div class="dive-strip" aria-hidden="true">${day.map((x) => `<i class="${x.rating}${x.time === h.time ? " now" : ""}"></i>`).join("")}</div>
-      <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`;
+      <dl>${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${waterDetail(s)}</div>`;
   }
   function drawList() {
     const rank = (s) => { const h = at.get(s.id).get(view.time); return h ? ["good", "fair", "no_go"].indexOf(h.rating) : 3; };

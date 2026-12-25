@@ -235,6 +235,30 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
 .dive-detail dt { color: var(--text-secondary); }
 .dive-detail dd { margin: 0; text-align: right; }
 
+/* Reef water: blues only, so it can't be mistaken for a dive rating */
+.water-card { margin: 0; min-width: 0; }
+@media (min-width: 861px) {
+  /* Report card under the map, beside the site list. On a phone it comes after the list. */
+  .dive-layout { grid-template-rows: auto 1fr; }
+  .dive-layout .map-side { grid-column: 2; grid-row: 1 / span 2; }
+  .dive-layout .water-card { grid-column: 1; grid-row: 2; }
+}
+.water-card p { margin: 0 0 10px; }
+.water-card tbody th { font-size: 13px; color: var(--text-primary); text-transform: none; letter-spacing: 0; white-space: normal; }
+.water-card .note { padding-left: 18px; margin-bottom: 0; }
+.water-card .note li + li { margin-top: 4px; }
+.water-level { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-primary); background: var(--h1); }
+.water-level.typical { background: var(--h3); }
+.water-level.high { background: var(--r5); color: var(--r-ink-dark); }
+.water-detail { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
+.water-detail p { margin: 0 0 8px; }
+.water-row { margin-top: 10px; }
+.water-row > div:first-child { display: flex; justify-content: space-between; align-items: center; }
+.water-bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; margin-top: 6px; border-bottom: 1px solid var(--axis); }
+.water-bars i { flex: 1; background: var(--series-1); border-radius: 2px 2px 0 0; }
+.water-bars .gap { height: 0; }
+.water-years { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
+
 /* plain-English breakdown */
 .bd-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .bd-link:hover { text-decoration: underline; }
