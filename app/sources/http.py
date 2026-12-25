@@ -57,9 +57,11 @@ RETRY_STATUS = {429, 500, 502, 503, 504}
 
 async def _get_with_retry(url: str, params: dict | None, as_json: bool, attempts: int = 3) -> Any:
     """GET with exponential backoff on timeouts, connection errors, 429 and 5xx."""
+    # Without this the state's advisory feed answers with a web page.
+    headers = {"Accept": "application/json"} if as_json else None
     for i in range(attempts):
         try:
-            resp = await client().get(url, params=params)
+            resp = await client().get(url, params=params, headers=headers)
             if resp.status_code in RETRY_STATUS and i < attempts - 1:
                 await asyncio.sleep(float(resp.headers.get("Retry-After", 1.5 * 2 ** i)))
                 continue
