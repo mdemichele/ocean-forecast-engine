@@ -259,6 +259,29 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
 .water-bars .gap { height: 0; }
 .water-years { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
 
+/* Dive log */
+.boat-report { margin-top: 3px; padding-top: 5px; border-top: 1px dashed var(--border); }
+.log-layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.log-form label, .log-form legend { display: block; font-weight: 600; margin: 0 0 4px; padding: 0; }
+.log-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.log-form .field { margin-bottom: 14px; }
+.log-form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* 16px stops iPhones zooming in on a tapped field. */
+.log-form input:not([type="radio"]), .log-form select, .log-form textarea { width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 9px 10px; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface-1); color: var(--text-primary); }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.choices label { position: relative; margin: 0; font-weight: 400; }
+.choices input { position: absolute; opacity: 0; }
+.choices span { display: block; padding: 11px 4px; text-align: center; border: 1px solid var(--axis); border-radius: 8px; cursor: pointer; }
+.choices input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.choices input:focus-visible + span { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.log-save { width: 100%; padding: 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 650; cursor: pointer; }
+.log-item { border-top: 1px solid var(--border); padding: 10px 0; }
+.log-item:first-child { border-top: 0; padding-top: 0; }
+.log-item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.log-item p { margin: 3px 0 0; overflow-wrap: anywhere; }
+.log-item .ghost { padding: 3px 10px; font-size: 12px; }
+@media (max-width: 860px) { .log-layout { grid-template-columns: minmax(0, 1fr); } .nav { overflow-x: auto; } }
+
 /* plain-English breakdown */
 .bd-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--accent); text-decoration: none; }
 .bd-link:hover { text-decoration: underline; }

@@ -197,18 +197,35 @@ def build(marine: list[dict], weather: list[dict] | None, tides: dict[str, list[
             "water_info": {k: v for k, v in WATER.items() if k != "sites"}}
 
 
+async def snapshot(site_id: str, when: datetime) -> dict | None:
+    """What the app says about one site at a time in the last day, for the dive log. None if it can't tell.
+
+    It uses the newest model run, so it can differ a little from what the page showed that morning."""
+    if not timedelta(minutes=-10) <= datetime.now(timezone.utc) - when <= timedelta(hours=24):
+        return None
+    out = await _load(when, days=1, past_days=1)
+    hours = next(s["hours"] for s in out["sites"] if s["id"] == site_id)
+    if not hours or abs(datetime.fromisoformat(hours[0]["time"]) - when) > timedelta(hours=1):
+        return None
+    keep = ("time", "rating", "reasons", "visibility", "surf_ft", "wind_kn", "rain_in", "tide_ft")
+    return {k: hours[0][k] for k in keep}
+
+
 async def maui() -> dict:
-    now = datetime.now(timezone.utc)
-    stations = sorted({s["tide_station"] for s in SITES})
-    marine, weather, alerts, advisories, *preds = await asyncio.gather(
-        openmeteo.marine_points([(s["model_lat"], s["model_lon"]) for s in SITES], DAYS),
-        _safe(openmeteo.weather_points([(s["lat"], s["lon"]) for s in SITES] + [tuple(p) for p in RAIN_AREAS.values()],
-                                       RAIN_HOURS // 24, DAYS), "dive map weather"),
-        _safe(nws.maui_alerts(), "NWS alerts"),
-        _safe(doh.maui_advisories(), "state water advisories"),
-        *(_safe(coops.predictions(s, now, DAYS + 1), f"tides {s}") for s in stations),
-    )
-    out = build(marine, weather, {s: p["hilo"] for s, p in zip(stations, preds) if p}, alerts, now, advisories)
+    out = await _load(datetime.now(timezone.utc), DAYS)
     if not any(s["hours"] for s in out["sites"]):
         raise RuntimeError("wave model returned no data for the dive sites")
     return out
+
+
+async def _load(now: datetime, days: int, past_days: int = 0) -> dict:
+    stations = sorted({s["tide_station"] for s in SITES})
+    marine, weather, alerts, advisories, *preds = await asyncio.gather(
+        openmeteo.marine_points([(s["model_lat"], s["model_lon"]) for s in SITES], days, past_days),
+        _safe(openmeteo.weather_points([(s["lat"], s["lon"]) for s in SITES] + [tuple(p) for p in RAIN_AREAS.values()],
+                                       RAIN_HOURS // 24 + past_days, days), "dive map weather"),
+        _safe(nws.maui_alerts(), "NWS alerts"),
+        _safe(doh.maui_advisories(), "state water advisories"),
+        *(_safe(coops.predictions(s, now, days + 1), f"tides {s}") for s in stations),
+    )
+    return build(marine, weather, {s: p["hilo"] for s, p in zip(stations, preds) if p}, alerts, now, advisories)
